@@ -31,7 +31,7 @@ make imagenes   # dibuja los seis niveles desde los datos del juego
 Hace falta `pasmo`, `z80dasm`, `python3` y, para la parte de emulador,
 `openmsx`. La cinta `.tsx` **no** se distribuye.
 
-Para leer sin ejecutar nada: [docs/es/EMPEZAR.md](docs/es/EMPEZAR.md).
+Para leer sin ejecutar nada: [docs/es/POR-DENTRO.md](docs/es/POR-DENTRO.md).
 
 ## El juego
 
@@ -75,15 +75,15 @@ memoria distinto. Está todo en [docs/es/BYTES-MUERTOS.md](docs/es/BYTES-MUERTOS
 **Y hay sitio para dos niveles que no existen:** 1024 bytes de relleno justo
 donde irían los fondos de los niveles 7 y 8.
 
-Todos los hallazgos: [docs/es/HALLAZGOS.md](docs/es/HALLAZGOS.md).
+Todos los hallazgos: [docs/es/CURIOSIDADES.md](docs/es/CURIOSIDADES.md).
 
 ## Cómo leerlo
 
-- [Empezar](docs/es/EMPEZAR.md) — por dónde entrar, cómo reconstruirlo
+- [Empezar](docs/es/POR-DENTRO.md) — por dónde entrar, cómo reconstruirlo
 - [El juego](docs/es/EL-JUEGO.md) — niveles, controles, cómo está montada la pantalla
-- [La cinta](docs/es/LA-CINTA.md) — el formato TSX, el cargador turbo, la cadena de carga
-- [El código](docs/es/EL-CODIGO.md) — la paginación, la rutina de frame, el sonido, los gráficos
-- [Hallazgos](docs/es/HALLAZGOS.md) — lo que apareció al desmontarlo
+- [La cinta](docs/es/POR-DENTRO.md) — el formato TSX, el cargador turbo, la cadena de carga
+- [El código](docs/es/POR-DENTRO.md) — la paginación, la rutina de frame, el sonido, los gráficos
+- [Hallazgos](docs/es/CURIOSIDADES.md) — lo que apareció al desmontarlo
 - [Bytes muertos](docs/es/BYTES-MUERTOS.md) — los 135 bytes que no se ejecutan
 
 ## Aviso

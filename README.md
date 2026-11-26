@@ -33,7 +33,7 @@ make imagenes   # draw the six levels from the game's data
 You'll need `pasmo`, `z80dasm`, `python3`, and `openmsx` for the emulator parts.
 The `.tsx` tape image is **not** distributed here.
 
-More: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
+More: [docs/UNDER-THE-HOOD.md](docs/UNDER-THE-HOOD.md).
 
 ## The game
 
@@ -77,15 +77,15 @@ a loader from a different build with a different memory layout. All of it in
 **And there's room for two levels that don't exist:** 1024 bytes of filler
 exactly where the backgrounds for levels 7 and 8 would go.
 
-Everything found: [docs/FINDINGS.md](docs/FINDINGS.md).
+Everything found: [docs/CURIOSITIES.md](docs/CURIOSITIES.md).
 
 ## Reading it
 
-- [Getting started](docs/GETTING-STARTED.md) — where to begin, how to rebuild it
+- [Getting started](docs/UNDER-THE-HOOD.md) — where to begin, how to rebuild it
 - [The game](docs/THE-GAME.md) — levels, controls, how the screen is put together
-- [The tape](docs/THE-TAPE.md) — the TSX format, the turbo loader, the loading chain
-- [The code](docs/THE-CODE.md) — paging, the frame routine, sound, graphics
-- [Findings](docs/FINDINGS.md) — what turned up along the way
+- [The tape](docs/UNDER-THE-HOOD.md) — the TSX format, the turbo loader, the loading chain
+- [The code](docs/UNDER-THE-HOOD.md) — paging, the frame routine, sound, graphics
+- [Findings](docs/CURIOSITIES.md) — what turned up along the way
 - [Dead bytes](docs/DEAD-BYTES.md) — the 135 bytes that never run
 
 ## Notice
