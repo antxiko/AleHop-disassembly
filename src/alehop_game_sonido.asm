@@ -95,7 +95,7 @@ L_B044:
 	ld (0b49eh),a		;b048   ; Deja el numero de canal donde lo lee PSG_ESCRIBE
 	ld a,(ix+004h)		;b04b   ; Si al canal le queda duracion pendiente no se lee nota nueva
 	or (ix+005h)		;b04e
-	jp nz,CORRE_CANAL		;b051
+	jp nz,CORRE_CANAL		;b051   ; Queda nota: solo se mueven las envolventes
 	xor a			;b054
 	call PSG_ESCRIBE		;b055   ; A = 0: cierra tono y ruido del canal antes de leer nota nueva
 	ld c,(ix+002h)		;b058   ; El puntero de la melodia, en el bloque del canal
@@ -145,7 +145,7 @@ CORRE_CANAL:		; Descuenta un frame a la nota y hace correr las envolventes del c
 ENV_VOL:		; Envolvente de volumen: dos fases, cada una con su espera, sus pasos y su incremento
 	ld a,(iy+00ch)		;b0be   ; +0x0C/+0x0D: frames que faltan para el siguiente paso
 	or a			;b0c1
-	jr z,L_B0CB		;b0c2
+	jr z,L_B0CB		;b0c2   ; Espera agotada: toca paso
 	dec a			;b0c4   ; Sigue esperando: el volumen no se toca
 	ld (iy+00ch),a		;b0c5
 	inc c			;b0c8   ; C cuenta las fases que siguen vivas
@@ -153,26 +153,26 @@ ENV_VOL:		; Envolvente de volumen: dos fases, cada una con su espera, sus pasos 
 L_B0CB:
 	ld a,(iy+00eh)		;b0cb   ; +0x0E/+0x0F: pasos que le quedan a la fase
 	or a			;b0ce
-	jr z,L_B0E7		;b0cf
+	jr z,L_B0E7		;b0cf   ; Sin pasos: esta fase ya acabo
 	dec a			;b0d1
-	ld (iy+00eh),a		;b0d2
+	ld (iy+00eh),a		;b0d2   ; Un paso menos
 	ld a,(ix+02ah)		;b0d5   ; Ajuste de volumen mas el incremento de la fase (+0x1B/+0x1C)
 	add a,(iy+01bh)		;b0d8
-	ld (ix+02ah),a		;b0db
+	ld (ix+02ah),a		;b0db   ; El volumen que sale al PSG llevara este ajuste
 	ld a,(iy+020h)		;b0de   ; Recarga la espera desde +0x20/+0x21
-	ld (iy+00ch),a		;b0e1
+	ld (iy+00ch),a		;b0e1   ; Y a esperar hasta el paso siguiente
 	inc c			;b0e4
 	jr L_B0EC		;b0e5
 L_B0E7:
 	inc iy		;b0e7   ; Fase agotada: se prueba con la siguiente
 	dec d			;b0e9
-	jr nz,ENV_VOL		;b0ea
+	jr nz,ENV_VOL		;b0ea   ; Hasta mirar las dos fases
 L_B0EC:
 	ld a,c			;b0ec   ; Si ninguna fase hizo nada, la envolvente se acabo
 	or a			;b0ed
 	jr nz,L_B0F7		;b0ee
 	bit 0,(ix+02dh)		;b0f0   ; Bit 0 de +0x2D: repetirla desde el principio
-	call nz,ARRANCA_ENV_VOL		;b0f4
+	call nz,ARRANCA_ENV_VOL		;b0f4   ; La envolvente vuelve a empezar con la nota aun sonando
 L_B0F7:
 	push ix		;b0f7
 	pop iy		;b0f9
@@ -181,7 +181,7 @@ L_B0F7:
 ENV_PER:		; Envolvente de periodo: lo mismo con tres fases, y el incremento con signo
 	ld a,(iy+010h)		;b0ff   ; +0x10..+0x12: espera de cada fase del periodo
 	or a			;b102
-	jr z,L_B10C		;b103
+	jr z,L_B10C		;b103   ; Espera agotada: toca paso
 	dec a			;b105   ; Sigue esperando
 	ld (iy+010h),a		;b106
 	inc c			;b109   ; Fase viva
@@ -189,9 +189,9 @@ ENV_PER:		; Envolvente de periodo: lo mismo con tres fases, y el incremento con 
 L_B10C:
 	ld a,(iy+013h)		;b10c   ; +0x13..+0x15: pasos que le quedan a la fase
 	or a			;b10f
-	jr z,L_B152		;b110
+	jr z,L_B152		;b110   ; Sin pasos: a la fase siguiente
 	dec a			;b112
-	ld (iy+013h),a		;b113
+	ld (iy+013h),a		;b113   ; Un paso menos
 	ld a,(iy+01dh)		;b116   ; El incremento (+0x1D..+0x1F) viene con signo
 	or a			;b119
 	jp p,L_B136		;b11a   ; De 0x80 arriba es negativo y hay que restar
@@ -201,9 +201,9 @@ L_B10C:
 	ld e,a			;b122
 	ld a,(ix+02bh)		;b123   ; Resta el paso al ajuste de periodo, 16 bits
 	sub e			;b126
-	ld (ix+02bh),a		;b127
+	ld (ix+02bh),a		;b127   ; Byte bajo del ajuste
 	ld a,(ix+02ch)		;b12a
-	sbc a,000h		;b12d
+	sbc a,000h		;b12d   ; El acarreo de la resta pasa al byte alto
 	and 00fh		;b12f   ; El periodo del PSG son 12 bits, y el ajuste se recorta igual
 	ld (ix+02ch),a		;b131
 	jr L_B149		;b134
@@ -212,7 +212,7 @@ L_B136:
 	add a,(iy+01dh)		;b139
 	ld (ix+02bh),a		;b13c
 	ld a,(ix+02ch)		;b13f
-	adc a,000h		;b142
+	adc a,000h		;b142   ; Y aqui el de la suma
 	and 00fh		;b144   ; Recortado a 12 bits, como en la rama de la resta
 	ld (ix+02ch),a		;b146
 L_B149:
@@ -223,28 +223,28 @@ L_B149:
 L_B152:
 	inc iy		;b152   ; Fase agotada: la siguiente
 	dec d			;b154
-	jr nz,ENV_PER		;b155
+	jr nz,ENV_PER		;b155   ; Hasta mirar las tres fases
 L_B157:
 	ld a,c			;b157   ; Ninguna fase movio el periodo
 	or a			;b158
 	jr nz,CIERRA_CANAL		;b159
 	bit 1,(ix+02dh)		;b15b   ; Bit 1 de +0x2D: repetir la envolvente de periodo
-	call nz,ARRANCA_ENV_PER		;b15f
+	call nz,ARRANCA_ENV_PER		;b15f   ; La envolvente de periodo vuelve a empezar
 CIERRA_CANAL:		; Vuelca volumen y periodo del canal al buffer del PSG y pasa al siguiente
-	pop bc			;b162
+	pop bc			;b162   ; Recupera los punteros a los buffers del PSG
 	pop de			;b163
 	pop hl			;b164
 	ld a,(ix+009h)		;b165   ; Volumen del canal mas su ajuste, recortado a 4 bits
 	add a,(ix+02ah)		;b168
 	and 00fh		;b16b
-	ld (hl),a			;b16d
+	ld (hl),a			;b16d   ; Al registro 8, 9 o 10 del buffer
 	ld a,(ix+00ah)		;b16e   ; Periodo del tono, 16 bits, con su ajuste sumado con acarreo
 	add a,(ix+02bh)		;b171
-	ld (de),a			;b174
+	ld (de),a			;b174   ; Byte bajo del periodo, en el buffer
 	inc de			;b175
 	ld a,(ix+00bh)		;b176
 	adc a,(ix+02ch)		;b179
-	ld (de),a			;b17c
+	ld (de),a			;b17c   ; Y el alto
 	inc de			;b17d
 	push de			;b17e
 	ld de,0002eh		;b17f   ; Salta al bloque del canal siguiente
@@ -254,14 +254,14 @@ CIERRA_CANAL:		; Vuelca volumen y periodo del canal al buffer del PSG y pasa al 
 	inc a			;b186
 	inc hl			;b187
 	dec b			;b188
-	jp nz,L_B044		;b189
+	jp nz,L_B044		;b189   ; Al canal siguiente
 	ld iy,0b535h		;b18c   ; Ya estan los tres canales; ahora los efectos globales
 	ld d,002h		;b190
 	ld c,000h		;b192
 ENV_RUIDO:		; Envolvente global del ruido: dos fases, sobre el bloque de 0xB535
 	ld a,(iy+000h)		;b194   ; Bloque global: +0/+1 esperas, +2/+3 pasos, +6/+7 incrementos, +8/+9 recargas
 	or a			;b197
-	jr z,L_B1A1		;b198
+	jr z,L_B1A1		;b198   ; Espera agotada: toca paso
 	dec a			;b19a   ; Sigue esperando
 	ld (iy+000h),a		;b19b
 	inc c			;b19e   ; C cuenta las fases vivas
@@ -269,12 +269,12 @@ ENV_RUIDO:		; Envolvente global del ruido: dos fases, sobre el bloque de 0xB535
 L_B1A1:
 	ld a,(iy+002h)		;b1a1   ; Pasos que le quedan a la fase
 	or a			;b1a4
-	jr z,L_B1BD		;b1a5
+	jr z,L_B1BD		;b1a5   ; Sin pasos: a la otra fase
 	dec a			;b1a7
 	ld (iy+002h),a		;b1a8
 	ld a,(0b541h)		;b1ab   ; El ajuste del periodo de ruido, mas el incremento
 	add a,(iy+006h)		;b1ae
-	ld (0b541h),a		;b1b1
+	ld (0b541h),a		;b1b1   ; Se suma al periodo de ruido al final de la vuelta
 	ld a,(iy+008h)		;b1b4   ; Recarga la espera de la fase
 	ld (iy+000h),a		;b1b7
 	inc c			;b1ba
@@ -309,7 +309,7 @@ L_B1E2:
 	ld (ix+00eh),a		;b1eb
 	inc ix		;b1ee   ; Las dos fases van seguidas en memoria
 	dec d			;b1f0
-	jr nz,L_B1E2		;b1f1
+	jr nz,L_B1E2		;b1f1   ; Las dos fases
 	pop ix		;b1f3
 	ret			;b1f5
 ARRANCA_ENV_PER:		; Lo mismo para la envolvente de periodo, que lleva tres fases
@@ -322,7 +322,7 @@ L_B1FA:
 	ld (ix+013h),a		;b203
 	inc ix		;b206   ; Las tres fases, seguidas
 	dec d			;b208
-	jr nz,L_B1FA		;b209
+	jr nz,L_B1FA		;b209   ; Las tres fases
 	pop ix		;b20b
 	ret			;b20d
 ARRANCA_ENV_RUI:		; Lo mismo para la envolvente global del ruido
@@ -336,7 +336,7 @@ L_B216:
 	ld (iy+002h),a		;b21f
 	inc iy		;b222   ; Las dos fases, seguidas
 	dec d			;b224
-	jr nz,L_B216		;b225
+	jr nz,L_B216		;b225   ; Las dos fases
 	pop iy		;b227
 	ret			;b229
 CMD_VOLUMEN:		; Comando 0x80: volumen base del canal
@@ -379,9 +379,9 @@ CMD_TEMPO:		; Comando 0x85: fija la unidad de duracion a partir del tempo
 	ld a,(bc)			;b263   ; El byte siguiente es el tempo
 	push bc			;b264
 	ld de,00010h		;b265   ; Por dieciseis: HL = tempo * 16, que luego pasa a DE
-	call MULTIPLICA		;b268
+	call MULTIPLICA		;b268   ; HL = tempo * 16
 	ld bc,00bb8h		;b26b   ; 3000 son los frames que dura un minuto a 50 Hz
-	push hl			;b26e
+	push hl			;b26e   ; DE = tempo * 16, el divisor
 	pop de			;b26f
 	call DIVIDE_16		;b270   ; Unidad de duracion = 3000 / (tempo * 16), division entera
 	ld a,c			;b273
@@ -421,7 +421,7 @@ L_B2A9:
 	push de			;b2ab
 	ld de,(0b49fh)		;b2ac   ; Cada valor, por la unidad de duracion
 	ld d,000h		;b2b0
-	call MULTIPLICA		;b2b2
+	call MULTIPLICA		;b2b2   ; Unidades por frames de cada unidad
 	pop de			;b2b5
 	add hl,de			;b2b6   ; Se suma a lo que ya habia
 	ex de,hl			;b2b7
@@ -440,7 +440,7 @@ CMD_REPITE_ENV:		; Comando 0x8A: enciende los bits de repeticion de las envolven
 	ld (ix+02dh),a		;b2cc
 	ld a,(0b53fh)		;b2cf   ; Bit 2: repetir la del ruido, que es global
 	or e			;b2d2
-	ld (0b53fh),a		;b2d3
+	ld (0b53fh),a		;b2d3   ; Las banderas se suman a las que hubiera
 	inc bc			;b2d6
 	jp LEE_MELODIA		;b2d7
 CMD_INSTRUMENTO:		; Comando 0x87: carga uno de los cinco instrumentos de 0xB542
@@ -460,7 +460,7 @@ L_B2F2:
 	inc hl			;b2f6
 	inc ix		;b2f7
 	dec d			;b2f9
-	jp nz,L_B2F2		;b2fa
+	jp nz,L_B2F2		;b2fa   ; Hasta copiar los quince
 	pop ix		;b2fd
 	inc bc			;b2ff
 	ld (ix+00ch),000h		;b300   ; Contadores de la envolvente de volumen a cero
@@ -479,7 +479,7 @@ CMD_ENV_RUIDO:		; Comando 0x89: carga la envolvente global del ruido de 0xB58D
 	ld (0b53fh),a		;b329
 	ld a,(bc)			;b32c
 	ld de,00006h		;b32d   ; Seis bytes por juego
-	call MULTIPLICA		;b330
+	call MULTIPLICA		;b330   ; HL = juego * 6
 	ld de,0b58dh		;b333   ; La tabla, que solo tiene el juego 0
 	add hl,de			;b336
 	ld iy,0b535h		;b337   ; El bloque global del ruido

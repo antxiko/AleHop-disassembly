@@ -78,11 +78,32 @@ C 0xB03E En el buffer, la parte de los periodos (registros 0 a 5)
 C 0xB041 Y aqui la de los volumenes (registros 8 a 10)
 C 0xB044 Vuelta por canal: se entra tres veces, con A = 0, 1 y 2
 C 0xB04B Si al canal le queda duracion pendiente no se lee nota nueva
+C 0xB051 Queda nota: solo se mueven las envolventes
 C 0xB058 El puntero de la melodia, en el bloque del canal
 C 0xB060 Puntero a cero: este canal esta parado
+C 0xB0C2 Espera agotada: toca paso
+C 0xB0CF Sin pasos: esta fase ya acabo
+C 0xB0D2 Un paso menos
+C 0xB0DB El volumen que sale al PSG llevara este ajuste
+C 0xB0E1 Y a esperar hasta el paso siguiente
+C 0xB0EA Hasta mirar las dos fases
+C 0xB0F4 La envolvente vuelve a empezar con la nota aun sonando
+C 0xB103 Espera agotada: toca paso
+C 0xB110 Sin pasos: a la fase siguiente
+C 0xB113 Un paso menos
+C 0xB127 Byte bajo del ajuste
+C 0xB12D El acarreo de la resta pasa al byte alto
+C 0xB142 Y aqui el de la suma
+C 0xB155 Hasta mirar las tres fases
+C 0xB15F La envolvente de periodo vuelve a empezar
+C 0xB162 Recupera los punteros a los buffers del PSG
 C 0xB165 Volumen del canal mas su ajuste, recortado a 4 bits
+C 0xB16D Al registro 8, 9 o 10 del buffer
 C 0xB16E Periodo del tono, 16 bits, con su ajuste sumado con acarreo
+C 0xB174 Byte bajo del periodo, en el buffer
+C 0xB17C Y el alto
 C 0xB17F Salta al bloque del canal siguiente
+C 0xB189 Al canal siguiente
 C 0xB18C Ya estan los tres canales; ahora los efectos globales
 
 C 0xB063 Lee el siguiente byte de la melodia
@@ -90,6 +111,18 @@ C 0xB064 Menos de 0x80 es nota; 0x80 o mas es comando
 C 0xB06B Tabla de saltos de los 12 comandos
 C 0xB071 Salto indirecto: aqui es donde se despacha cada comando
 C 0xB072 Tabla de periodos de las notas
+C 0xB198 Espera agotada: toca paso
+C 0xB1A5 Sin pasos: a la otra fase
+C 0xB1B1 Se suma al periodo de ruido al final de la vuelta
+C 0xB1F1 Las dos fases
+C 0xB209 Las tres fases
+C 0xB225 Las dos fases
+C 0xB268 HL = tempo * 16
+C 0xB26E DE = tempo * 16, el divisor
+C 0xB2B2 Unidades por frames de cada unidad
+C 0xB2D3 Las banderas se suman a las que hubiera
+C 0xB2FA Hasta copiar los quince
+C 0xB330 HL = juego * 6
 C 0xB3BA Puerto de direccion del PSG
 C 0xB3BD Puerto de dato del PSG
 

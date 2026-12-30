@@ -48,20 +48,67 @@ L 0xC333 REINICIA_SCROLL   Limpia el renglon y vuelve a poner el puntero al prin
 L 0xC3B9 ARRANCA_MUSICA    Pone las tres voces de la musica del titulo, una por canal del PSG
 
 C 0xC086 Las cinco escenas del modo atraccion, en bucle hasta que alguien pulse
+C 0xC095 Y otra vez desde la escena 2
+C 0xC098 X a cero: pegado al borde izquierdo
+C 0xC09B Y a ras de suelo
 C 0xC0A3 Cada bote empieza con el fotograma de agacharse
+C 0xC0B3 Toco suelo: otro bote
+C 0xC0BA La repinta en el sitio nuevo
 C 0xC0BD Espera al retrazo: la animacion va a 50/60 fotogramas por segundo
+C 0xC0CF A pasa a DE para poder sumarlo a HL
+C 0xC0DA Espacio pulsado: no hace falta mirar mas
+C 0xC0DB El 1 de GTTRIG es el boton del joystick 1
+C 0xC0E7 El byte alto lleva la marca de tramo repetido
+C 0xC0FA Quedan repeticiones mientras BC no sea cero
+C 0xC0FE Salta el byte repetido y va a por el tramo siguiente
 C 0xC10B Contador de frames del titulo, el equivalente a 0xDB75 en la partida
 C 0xC10C Mueve la musica: el reproductor va enganchado a la interrupcion
+C 0xC117 Los registros alternativos tambien los guardo el BIOS
 C 0xC11E Doce NOP de relleno, sitio reservado para parches
+C 0xC12B El contador que sube la interrupcion
 C 0xC12E Los bits 2 y 3 del contador dan cuatro fotogramas de animacion
 C 0xC134 Tres pasadas, una por plano de color: asi se hace un sprite multicolor en el MSX1. Los colores son 01 0F 0B, los mismos tres del jugador
+C 0xC13B Tres planos, tres sprites
+C 0xC145 Byte 0 del atributo: la Y
+C 0xC14B Byte 1: la X
+C 0xC151 B va de 3 a 1: el plano 0, 1 o 2 es 3 - B
 C 0xC158 El numero de patron va multiplicado por 4 porque los sprites son de 16x16
+C 0xC15C Byte 3: el color
+C 0xC165 El color del plano siguiente
+C 0xC16F 0xFD9F es H.TIMI, el hook de la interrupcion de video
 C 0xC172 Mete un RET en el hook H.TIMI para desenganchar la interrupcion del titulo
 C 0xC174 BIOS GICINI: calla el PSG antes de entrar en la partida
+C 0xC197 La fila del suelo: 0x4A
+C 0xC1A0 Y el protagonista en sus tres planos
+C 0xC1A9 El acarreo de la suma avisa de que ha dado la vuelta
+C 0xC1B0 Y = 0xC0 en el sprite 0
+C 0xC1B9 Sin altura: esta escena empieza a ras de suelo
+C 0xC1BC El contador a cero, para que el vaiven empiece siempre igual
+C 0xC1D1 La X ha dado la vuelta: fin de la escena
+C 0xC1DE Dos menos, que con el que sumo antes queda en uno hacia arriba
+C 0xC1EB Misma fila de suelo que las demas escenas
+C 0xC1F1 Entre dos: el patron cambia un frame si y otro no
+C 0xC1FB El patron que toca de los ocho
+C 0xC207 Fin de la escena al dar la vuelta la X
+C 0xC213 Guarda por donde va la tabla
+C 0xC214 HL pasa a ser el bloque comprimido
+C 0xC221 Del buffer recien descomprimido a la VRAM
+C 0xC231 La tabla de atributos de sprite
+C 0xC237 Destino en DE, que es donde lo quiere LDIRVM
+C 0xC251 Byte 0: la Y
+C 0xC257 Byte 1: la X
+C 0xC293 Fila de suelo
+C 0xC299 Pinta y mira el disparo
+C 0xC2A0 Al dar la vuelta la X, a la escena 1
+C 0xC2B0 B es el valor y C el registro, como los quiere WRTVDP
+C 0xC2BF Por donde va el mensaje
 C 0xC2C6 Lee la siguiente letra del mensaje; el 0x00 lo devuelve al principio
+C 0xC2C8 Con el 0 final, limpia y vuelve a pasar el mensaje
 C 0xC2CF El espacio (0x20) se cambia por 0x96 para que caiga en el hueco blanco de la tipografia
 C 0xC2D1 Sumando 0x69 el codigo ASCII se convierte en numero de tile
+C 0xC2D6 Tres veces por dos: cada letra son ocho bytes
 C 0xC2EC BIOS LDIRMV: se lee el dibujo de la letra desde la propia VRAM
+C 0xC2F2 Todo el renglon, un pixel a la izquierda
 C 0xC301 Dos esperas de retrazo: es lo que marca la velocidad del scroll
 
 B 0xC264 ------------------------------------------------------------
@@ -127,11 +174,20 @@ C 0xC00A Pagina 0 -> ROM del BIOS. Por eso valen los CALL a 0x0056 y 0x005C
 C 0xC00D Pagina 1 -> RAM
 C 0xC010 Pagina 2 -> RAM
 C 0xC017 Hueco de 32 NOP: sitio reservado para parches
+C 0xC03D Escribe los registros del VDP uno a uno
 C 0xC040 Apaga los 32 sprites poniendolos fuera de pantalla (Y = 0xC0)
+C 0xC043 Y = 0xC0: por debajo de la pantalla
+C 0xC045 32 sprites de 4 bytes cada uno
 C 0xC04B Engancha 0xC105 en el hook H.TIMI, que el BIOS llama en cada interrupcion de video
+C 0xC051 0xC3 es el codigo de JP: el hook queda como un salto a la rutina
 C 0xC059 Segun la bandera, portada normal o pantalla de final de partida
+C 0xC05D Con un 0 no se viene de ganar: portada normal
 C 0xC05F Vuelca la tabla de nombres de 0xBD00 a la VRAM
+C 0xC062 Destino: la tabla de nombres
+C 0xC065 La pantalla entera, 32x24 casillas
 C 0xC074 Vuelca el mapa de la pantalla de presentacion (0x4000)
+C 0xC077 768 casillas, la pantalla entera
+C 0xC080 Los mismos graficos que usa la pantalla final
 C 0xC177 Al pulsar disparo se salta al motor del juego: es la unica entrada a 0xD000
 
 # ---------------------------------------------------------------------------
@@ -220,20 +276,27 @@ C 0xC2E2 La tipografia ya esta en VRAM: la letra se lee de alli
 C 0xC2E6 Los ocho bytes de la letra van al final del renglon
 C 0xC2EF Ocho pasadas: una letra son ocho pixeles
 C 0xC2F5 El renglon entero, 20 casillas de 8 bytes, a los patrones de 0x0800
+C 0xC306 Entre letra y letra se mira el disparo
 C 0xC30E Ocho filas de pixeles
 C 0xC311 Se empieza por el byte de la letra que esta entrando
 C 0xC31F Un bit a la izquierda, y el que sale entra en el byte anterior
+C 0xC321 Guarda el acarreo en BC: la cuenta que viene lo estropea
 C 0xC323 De una casilla a la anterior hay 8 bytes
 C 0xC32B Hasta el principio del renglon
+C 0xC330 Lo recupera para meterlo en el byte anterior
 C 0xC333 Renglon a cero, 0xA6 bytes
+C 0xC33C Un 0 en el primero, y el LDIR lo arrastra al resto
 C 0xC340 El mensaje empieza en 0xC3EF
 C 0xC346 0xE0 bytes de la tabla de patrones
 C 0xC34F Solo se invierten los bytes que traian el bit 7 puesto
 C 0xC35B La tabla de color de las 20 casillas del renglon
 C 0xC361 Posicion dentro del renglon
+C 0xC365 Resta el principio para quedarse con el desplazamiento
 C 0xC369 Cuatro colores, uno cada dos filas de pixeles
+C 0xC370 Uno de los cuatro colores de 0xC3E0
 C 0xC37E Fila 14, columna 25
 C 0xC381 Las 20 casillas del renglon llevan los patrones 0x13 a 0x00, escritos de derecha a izquierda
+C 0xC387 La casilla de la izquierda
 C 0xC3B9 Voz 1 al canal A
 C 0xC3C0 Voz 2 al canal B
 C 0xC3C7 Voz 3 al canal C

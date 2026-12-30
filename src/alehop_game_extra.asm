@@ -78,25 +78,25 @@ SALTO:		; Disparo: dispara el salto y lleva su fisica
 BUCLE_EN_EL_AIRE:		; Mientras dura el salto: fisica, un frame, y vuelta
 	call FISICA_SALTO		;d08b   ; Se sale cuando el desplazamiento vertical vuelve a cero, o sea al aterrizar
 	jp z,APAGA_SONIDO		;d08e
-	call FRAME		;d091
+	call FRAME		;d091   ; Un frame de juego con la mascara del salto
 	jr BUCLE_EN_EL_AIRE		;d094
 POSTURA_DE_IMPULSO:		; Fotograma de agacharse y cuatro frames de espera antes de despegar
 	ld a,00ch		;d096   ; Fotograma de agacharse
 	ld (0db67h),a		;d098
 	call PINTA_JUGADOR		;d09b
-	ld b,004h		;d09e
+	ld b,004h		;d09e   ; Cuatro frames agachado antes de despegar
 	call ESPERA_B_FRAMES		;d0a0
 	ret			;d0a3
 VUELCA_FONDO:		; Manda el fondo a VRAM 0x1800. El `and 0x3F` de la camara NO frena el fondo: la columna sube igual que la de la pista y la mascara solo hace que el mapa de 64 columnas se repita cuatro veces por nivel
 	ld hl,0db7ah		;d0a4   ; 0xDB7A es el fondo: 8 filas de 64 columnas
 	ld a,(0db54h)		;d0a7   ; La columna de camara, tomada modulo 64: el fondo se repite cuatro veces por nivel
 	and 03fh		;d0aa
-	push af			;d0ac
+	push af			;d0ac   ; Guarda la columna para la segunda mitad
 	call HL_MAS_A		;d0ad
-	ld (0db61h),hl		;d0b0
+	ld (0db61h),hl		;d0b0   ; De aqui lee COPIA_FILA el origen
 	ld de,01800h		;d0b3   ; Destino: filas 0 a 7 de la tabla de nombres
-	ld (0db63h),de		;d0b6
-	ld b,008h		;d0ba
+	ld (0db63h),de		;d0b6   ; Y de aqui el destino
+	ld b,008h		;d0ba   ; Ocho filas de fondo
 L_D0BC:
 	push bc			;d0bc   ; Ocho filas
 	ld bc,00020h		;d0bd   ; Una fila de pantalla son 32 casillas
@@ -107,29 +107,29 @@ L_D0BC:
 	and 01fh		;d0c9
 	sub 020h		;d0cb
 	neg		;d0cd
-	ld c,a			;d0cf
+	ld c,a			;d0cf   ; Las casillas que quedan hasta el final de la fila
 L_D0D0:
 	call COPIA_FILA		;d0d0
 	pop bc			;d0d3
 	djnz L_D0BC		;d0d4
 	pop af			;d0d6   ; Y si se ha salido, el resto de cada fila se trae del principio del fondo
 	cp 021h		;d0d7
-	ret c			;d0d9
+	ret c			;d0d9   ; La ventana cabia entera: no hay segunda mitad
 	and 01fh		;d0da
 	sub 020h		;d0dc
 	neg		;d0de
 	ld c,a			;d0e0
 	ld hl,01800h		;d0e1   ; Donde se corto la primera mitad
 	call HL_MAS_A		;d0e4
-	ld de,0db7ah		;d0e7
-	ex de,hl			;d0ea
+	ld de,0db7ah		;d0e7   ; El resto sale del principio del fondo
+	ex de,hl			;d0ea   ; HL el fondo y DE la pantalla
 	ld (0db61h),hl		;d0eb
 	ld (0db63h),de		;d0ee
 	sub 020h		;d0f2
 	neg		;d0f4
 	ld c,a			;d0f6
 	ld (0db65h),bc		;d0f7   ; Longitud de la segunda mitad, la que completa las 32 casillas
-	ld b,008h		;d0fb
+	ld b,008h		;d0fb   ; Otra vez las ocho filas
 L_D0FD:
 	push bc			;d0fd
 	ld bc,(0db65h)		;d0fe   ; La longitud del trozo que falta, la calculada arriba
@@ -142,12 +142,12 @@ COPIA_FILA:		; Copia una fila a VRAM: origen +0x40 (64 columnas), destino +0x20 
 	ld de,00040h		;d10c   ; El fondo tiene 64 columnas por fila y la pantalla 32: de ahi los dos incrementos distintos
 	ld hl,(0db61h)		;d10f
 	add hl,de			;d112
-	ld (0db61h),hl		;d113
+	ld (0db61h),hl		;d113   ; Origen de la fila siguiente
 	push hl			;d116
 	ld hl,(0db63h)		;d117
 	sra e		;d11a   ; 0x40 entre 2 = 0x20
 	add hl,de			;d11c
-	ld (0db63h),hl		;d11d
+	ld (0db63h),hl		;d11d   ; Destino de la fila siguiente
 	ex de,hl			;d120
 	pop hl			;d121
 	ret			;d122
@@ -169,14 +169,14 @@ L_D136:
 	cp 0ffh		;d137
 	ret z			;d139
 	call HL_MAS_A		;d13a   ; Avanza por el mapa lo que diga la distancia
-	ld a,(hl)			;d13d
+	ld a,(hl)			;d13d   ; La casilla, con su fotograma en los dos bits bajos
 	inc a			;d13e   ; Los dos bits bajos son el fotograma: 0, 1, 2, 3 y vuelta a empezar
 	and 003h		;d13f
 	ld b,a			;d141
-	ld a,(hl)			;d142
+	ld a,(hl)			;d142   ; La misma casilla sin su fotograma
 	and 0fch		;d143
 	or b			;d145
-	ld (hl),a			;d146
+	ld (hl),a			;d146   ; Vuelve al mapa con el fotograma nuevo
 	inc de			;d147
 	jr L_D136		;d148
 VUELCA_MAPA:		; Manda las 8 filas del mapa a VRAM 0x1900 con OTIR
@@ -184,16 +184,16 @@ VUELCA_MAPA:		; Manda las 8 filas del mapa a VRAM 0x1900 con OTIR
 	call 00050h		;d14d   ; BIOS SETRD - Enables VDP to read | Deja el VDP en 0x18FF; el OTIR empieza a escribir en 0x1900, la fila 8
 	ld hl,0dd7ah		;d150   ; El mapa, desplazado a la columna de camara
 	ld a,(0db54h)		;d153
-	call HL_MAS_A		;d156
+	call HL_MAS_A		;d156   ; HL = primera casilla visible de la fila 0
 	ld a,(00007h)		;d159   ; En 0x0007 el BIOS guarda el puerto de escritura del VDP
 	ld c,a			;d15c
 	ld b,008h		;d15d   ; Ocho filas
 L_D15F:
 	push bc			;d15f
 	ld b,020h		;d160   ; 32 casillas por fila
-	push hl			;d162
-	di			;d163
-	otir		;d164
+	push hl			;d162   ; Guarda el principio de la fila
+	di			;d163   ; Sin interrupciones: el VDP no puede perder la cuenta
+	otir		;d164   ; 32 casillas seguidas al puerto del VDP
 	pop hl			;d166
 	inc h			;d167   ; Cada fila del mapa son 256 bytes: se avanza sumando 1 al byte alto
 	pop bc			;d168
@@ -204,7 +204,7 @@ LEE_MANDO:		; GTSTCK: primero teclas de cursor, luego joystick 1
 	xor a			;d16f   ; Cursor: es el 0 de GTSTCK
 	call 000d5h		;d170   ; BIOS GTSTCK - Returns the joystick status
 	and a			;d173
-	ret nz			;d174
+	ret nz			;d174   ; Se ha pulsado un cursor: el joystick ni se mira
 	inc a			;d175   ; Y si no, el joystick del puerto 1
 	call 000d5h		;d176   ; BIOS GTSTCK - Returns the joystick status
 	and a			;d179
@@ -229,11 +229,11 @@ PINTA_DIGITO:		; Pinta un digito de 2x3 casillas en la posicion del cursor del B
 	ret nc			;d191
 	push hl			;d192
 	push de			;d193
-	ld hl,(0f3dch)		;d194
+	ld hl,(0f3dch)		;d194   ; CSRY y CSRX juntos: la casilla donde toca
 	call VRAM_DEL_CURSOR		;d197
 	sla a		;d19a   ; Cada digito ocupa 2x3 casillas, o sea 6 patrones, a partir del 0x0B
 	ld b,a			;d19c
-	sla a		;d19d
+	sla a		;d19d   ; Con el doble de antes, por seis: los patrones de cada digito
 	add a,b			;d19f
 	add a,00bh		;d1a0
 	ld b,003h		;d1a2   ; Tres filas
@@ -244,14 +244,14 @@ L_D1A7:
 	inc a			;d1ab
 	call 0004dh		;d1ac   ; BIOS WRTVRM - Writes data in VRAM
 	inc a			;d1af
-	add hl,de			;d1b0
+	add hl,de			;d1b0   ; A la fila de debajo
 	djnz L_D1A7		;d1b1
 	pop de			;d1b3
 	pop hl			;d1b4
 	ret			;d1b5
 VRAM_DEL_CURSOR:		; HL = 0x1800 + CSRY*32 + CSRX, la casilla que apuntan 0xF3DC/0xF3DD
 	push de			;d1b6
-	ld e,h			;d1b7
+	ld e,h			;d1b7   ; E = columna, que se suma al final
 	ld h,000h		;d1b8
 	ld b,005h		;d1ba
 L_D1BC:
@@ -266,24 +266,24 @@ L_D1BC:
 PINTA_MARCADOR:		; Los seis digitos del marcador, de derecha a izquierda
 	ld hl,0db59h		;d1c8   ; El marcador, tres bytes en BCD
 	ld de,00b12h		;d1cb   ; Fila 18, columna 11
-	ld (0f3dch),de		;d1ce
+	ld (0f3dch),de		;d1ce   ; Ahi empieza el digito de la derecha
 	ld b,006h		;d1d2   ; Seis digitos
 L_D1D4:
 	push bc			;d1d4
 	ld a,(hl)			;d1d5
 	bit 0,b		;d1d6   ; Se alterna: primero el digito bajo del byte, luego el alto
 	jr z,L_D1E3		;d1d8
-	srl a		;d1da
+	srl a		;d1da   ; El digito alto, cuatro bits a la derecha
 	srl a		;d1dc
 	srl a		;d1de
 	srl a		;d1e0
-	inc hl			;d1e2
+	inc hl			;d1e2   ; Gastados los dos digitos, al byte siguiente
 L_D1E3:
 	and 00fh		;d1e3
 	call PINTA_DIGITO		;d1e5   ; Pinta y retrocede dos columnas, que es lo que ocupa un digito
 	push hl			;d1e8
 	ld hl,0f3ddh		;d1e9
-	dec (hl)			;d1ec
+	dec (hl)			;d1ec   ; Un digito ocupa dos columnas: el cursor retrocede dos
 	dec (hl)			;d1ed
 	pop hl			;d1ee
 	pop bc			;d1ef
@@ -295,7 +295,7 @@ SUMA_375:		; Suma 375 al marcador en BCD y gasta la casilla recogida
 	ld hl,0db59h		;d1f5   ; Marcador de seis cifras en tres bytes BCD
 	ld a,075h		;d1f8
 	add a,(hl)			;d1fa   ; Suma 375: 0x75 al byte bajo
-	daa			;d1fb
+	daa			;d1fb   ; Ajuste decimal: cada byte son dos cifras
 	ld (hl),a			;d1fc
 	inc hl			;d1fd
 	ld a,000h		;d1fe
@@ -306,29 +306,29 @@ SUMA_375:		; Suma 375 al marcador en BCD y gasta la casilla recogida
 	daa			;d204
 	ld (hl),a			;d205
 	inc hl			;d206
-	ld a,000h		;d207
+	ld a,000h		;d207   ; El byte alto solo recibe el acarreo
 	adc a,(hl)			;d209
 	daa			;d20a
 	ld (hl),a			;d20b
 	ld hl,0dae1h		;d20c   ; Sonido de recoger
 	call CARGA_PSG		;d20f
-	ld bc,00078h		;d212
+	ld bc,00078h		;d212   ; Periodo corto: un tono agudo
 	call PONE_TONO_A		;d215
 	ld a,00fh		;d218
-	ld e,00ch		;d21a
+	ld e,00ch		;d21a   ; El registro 15 no suena: es el puerto B del PSG
 	call 00093h		;d21c   ; BIOS WRTPSG - Writes data to PSG-register
 	ld a,002h		;d21f
-	ld (0db6dh),a		;d221
+	ld (0db6dh),a		;d221   ; Efecto 2: el periodo se va partiendo por la mitad
 	jp PINTA_MARCADOR		;d224   ; Y a repintar el marcador
 LISTA_ESPECIALES:		; Recorre el mapa y arma en 0xE57A la lista de casillas animables, guardando distancias en vez de posiciones
 	ld hl,0dd79h		;d227   ; Recorre el mapa entero, 2048 bytes
-	ld (0db61h),hl		;d22a
-	ld de,0e57ah		;d22d
+	ld (0db61h),hl		;d22a   ; La anterior: todavia ninguna
+	ld de,0e57ah		;d22d   ; Destino: la lista de casillas animables
 	ld bc,0e57ah		;d230   ; El limite: 0xDD7A mas 0x800
 L_D233:
 	inc hl			;d233
 	push hl			;d234
-	sbc hl,bc		;d235
+	sbc hl,bc		;d235   ; Pasado el limite, se acabo el mapa
 	pop hl			;d237
 	jr nc,L_D255		;d238
 	ld a,(hl)			;d23a   ; Solo cuentan los seis bits bajos: los otros dos son atributos de la casilla
@@ -337,12 +337,12 @@ L_D233:
 	jr nc,L_D233		;d23f
 	push de			;d241
 	ld de,(0db61h)		;d242
-	ld (0db61h),hl		;d246
+	ld (0db61h),hl		;d246   ; Esta pasa a ser la anterior
 	and a			;d249
 	sbc hl,de		;d24a   ; Se guarda la distancia desde la anterior, no la posicion: un byte por casilla
 	ld a,l			;d24c
 	pop de			;d24d
-	ld (de),a			;d24e
+	ld (de),a			;d24e   ; Un byte de distancia a la lista
 	inc de			;d24f
 	ld hl,(0db61h)		;d250
 	jr L_D233		;d253
@@ -354,15 +354,15 @@ LEE_DISPARO:		; Flanco de pulsacion del disparo: 0xDB58 guarda el estado anterio
 	xor a			;d259   ; Gatillo A: la barra de espacio y el boton del joystick 1
 	call 000d8h		;d25a   ; BIOS GTTRIG - Returns current trigger status
 	ld b,a			;d25d
-	push bc			;d25e
+	push bc			;d25e   ; Guarda el espacio mientras se pregunta por el boton
 	ld a,001h		;d25f   ; Gatillo B: el boton del joystick 2
 	call 000d8h		;d261   ; BIOS GTTRIG - Returns current trigger status
 	pop bc			;d264
-	or b			;d265
+	or b			;d265   ; Vale cualquiera de los dos botones
 	ld b,a			;d266
 	ld hl,0db58h		;d267   ; 0xDB58 guarda como estaba antes
 	ld a,(hl)			;d26a
-	ld (hl),b			;d26b
+	ld (hl),b			;d26b   ; Y ya queda apuntado el estado nuevo
 	cpl			;d26c   ; Solo pasan los botones que antes no estaban pulsados
 	and b			;d26d
 	ret			;d26e
@@ -385,11 +385,11 @@ APLICA_VELOCIDAD:		; Izquierda/derecha cambian la VELOCIDAD (0xDB60), no la posi
 	call LEE_MANDO_HORIZONTAL		;d282   ; Izquierda y derecha no mueven al jugador: cambian su velocidad
 	ld hl,0db60h		;d285
 	ld a,(hl)			;d288
-	add a,d			;d289
+	add a,d			;d289   ; Uno mas, uno menos o igual
 	ret m			;d28a   ; Por debajo de cero no se baja
 	cp 027h		;d28b   ; Y el tope son 38 columnas por 256 frames
 	jr nc,L_D291		;d28d
-	ld (hl),a			;d28f
+	ld (hl),a			;d28f   ; Dentro de los topes: esa es la velocidad nueva
 	ret			;d290
 L_D291:
 	dec (hl)			;d291   ; Pasado el tope, se frena dos
@@ -399,23 +399,23 @@ APLICA_ALTURA:		; Arriba/abajo mueven en diagonal
 	call LEE_MANDO_VERTICAL		;d294   ; Arriba y abajo si mueven
 	ld hl,0db56h		;d297   ; 0xDB56 es la posicion sobre la diagonal
 	ld a,(hl)			;d29a
-	add a,e			;d29b
+	add a,e			;d29b   ; E vale -1, 0 o +1
 	cp 0b0h		;d29c   ; Los topes del carril: por encima de 0xAF no se sube
 	ret nc			;d29e
 	cp 071h		;d29f   ; Ni por debajo de 0x71 se baja
 	ret c			;d2a1
 	ld (hl),a			;d2a2
-	jp Y_DESDE_X		;d2a3
+	jp Y_DESDE_X		;d2a3   ; La X ha cambiado: hay que rehacer la Y
 AVANZA_CAMARA:		; Adelanta la columna de camara (0xDB54)
 	ld a,(0db60h)		;d2a6   ; Se avanza la velocidad, que son 256avos de columna
 	ld hl,(0db53h)		;d2a9   ; 0xDB53 es la parte fraccionaria y 0xDB54 la columna entera
 	call HL_MAS_A		;d2ac
-	ld (0db53h),hl		;d2af
+	ld (0db53h),hl		;d2af   ; El acarreo de la fraccion pasa solo a la columna
 	ret			;d2b2
 Y_DESDE_X:		; Y = 0xE0 - X: el jugador va clavado a una diagonal de 45 grados
 	ld a,(0db56h)		;d2b3   ; La altura sale de la posicion sobre la diagonal: al ir a la derecha se sube
 	sub 0e0h		;d2b6
-	neg		;d2b8
+	neg		;d2b8   ; Cambia el signo: Y = 0xE0 - X
 	ld (0db55h),a		;d2ba
 	ret			;d2bd
 DESCOMPRIME:		; Descompresor RLE de 16 bits. Destino fijo: el buffer 0xDD7A
@@ -438,10 +438,10 @@ L_D2D0:
 	ld (de),a			;d2d3
 	inc de			;d2d4
 	dec bc			;d2d5
-	ld a,c			;d2d6
+	ld a,c			;d2d6   ; Quedan repeticiones mientras BC no sea cero
 	or b			;d2d7
 	jr nz,L_D2D0		;d2d8
-	inc hl			;d2da
+	inc hl			;d2da   ; Salta el byte repetido
 	jr L_D2C1		;d2db
 L_D2DD:
 	ldir		;d2dd   ; Sin el bit 15, copia literal de BC bytes
@@ -452,14 +452,14 @@ CLASE_DE_CASILLA:		; Calcula que casilla pisa el jugador y devuelve su clase (0.
 	srl a		;d2e6   ; Cada casilla mide 8 pixeles: la division da la fila, de 0 a 7
 	srl a		;d2e8
 	srl a		;d2ea
-	ld h,a			;d2ec
+	ld h,a			;d2ec   ; La fila, al byte alto: cada fila son 256 casillas
 	ld a,(0db54h)		;d2ed   ; La columna de camara
 	ld l,a			;d2f0
 	ld a,(0db56h)		;d2f1   ; Mas la posicion del jugador dentro de la pantalla
-	srl a		;d2f4
+	srl a		;d2f4   ; Tres veces entre dos: de pixeles a casillas
 	srl a		;d2f6
 	srl a		;d2f8
-	add a,l			;d2fa
+	add a,l			;d2fa   ; Columna de camara mas columna en pantalla
 	ld l,a			;d2fb
 	ld de,0dd7ah		;d2fc   ; El mapa: 8 filas de 256 columnas
 	add hl,de			;d2ff
@@ -474,7 +474,7 @@ L_D30B:
 	cp (hl)			;d30d
 	jr nc,L_D30B		;d30e
 	ld a,c			;d310
-	ld hl,(0db77h)		;d311
+	ld hl,(0db77h)		;d311   ; HL vuelve a apuntar a la casilla pisada
 	ret			;d314
 COLISION:		; Despacha segun la clase de casilla: 9 casos distintos
 	call CLASE_DE_CASILLA		;d315   ; Que se esta pisando
@@ -521,7 +521,7 @@ INTERRUPCION:		; Manejador propio, enganchado en H.TIMI. Cuenta frames y mueve e
 PATRON_SEGUN_FRAME:		; Elige el fotograma de la animacion del protagonista
 	ld a,(0db75h)		;d360   ; Los bits 2 y 3 del contador dan cuatro fotogramas de andar
 	and 00ch		;d363
-	ld (0db67h),a		;d365
+	ld (0db67h),a		;d365   ; El fotograma que pintara PINTA_JUGADOR
 	ret			;d368
 PINTA_JUGADOR:		; Monta los 3 planos de color del sprite y los escribe en los atributos
 	ld iy,0daddh		;d369   ; Los cuatro bytes de atributo que se van montando
@@ -532,17 +532,17 @@ L_D372:
 	ld c,a			;d375
 	ld a,(0db57h)		;d376   ; A la Y se le suma el desplazamiento del salto
 	add a,c			;d379
-	ld (iy+000h),a		;d37a
+	ld (iy+000h),a		;d37a   ; Byte 0 del atributo: la Y
 	ld a,(0db56h)		;d37d
-	ld (iy+001h),a		;d380
+	ld (iy+001h),a		;d380   ; Byte 1: la X
 	ld a,(0db67h)		;d383   ; Cada plano usa el patron siguiente
-	sub b			;d386
+	sub b			;d386   ; B va de 3 a 1: el plano es 3 - B
 	add a,003h		;d387
 	sla a		;d389   ; Por 4, que es lo que ocupa un patron de 16x16
 	sla a		;d38b
-	ld (iy+002h),a		;d38d
+	ld (iy+002h),a		;d38d   ; Byte 2: el patron
 	ld a,(hl)			;d390
-	ld (iy+003h),a		;d391
+	ld (iy+003h),a		;d391   ; Byte 3: el color de este plano
 	ld a,004h		;d394   ; Los planos van en los sprites 3, 2 y 1
 	sub b			;d396
 	call ESCRIBE_SPRITE		;d397
@@ -554,13 +554,13 @@ VUELVE_AL_TITULO:		; Desengancha la interrupcion, silencia el PSG y salta a 0xC0
 	ld (hl),0c9h		;d3a1   ; Un RET en el hook H.TIMI deja la interrupcion como estaba
 	call 00090h		;d3a3   ; BIOS GICINI - Initialises PSG and sets initial value for the PLAY statement
 	xor a			;d3a6
-	jp 0c000h		;d3a7
+	jp 0c000h		;d3a7   ; Con A a cero: portada normal, no la del final
 PONE_REGISTROS_VDP:		; Escribe los 8 registros del VDP desde la tabla de 0xDAB2
 	ld hl,0dab2h		;d3aa   ; Los ocho valores, del registro 0 al 7
 	ld c,000h		;d3ad
 L_D3AF:
 	push bc			;d3af
-	ld b,(hl)			;d3b0
+	ld b,(hl)			;d3b0   ; El valor va en B y el numero de registro en C
 	inc hl			;d3b1
 	call 00047h		;d3b2   ; BIOS WRTVDP - Writes data in the VDP-register
 	pop bc			;d3b5
@@ -572,16 +572,16 @@ L_D3AF:
 CUENTA_ATRAS:		; Lleva el contador de tiempo de la partida
 	ld hl,0db72h		;d3bd   ; 0xDB72 divide entre 5: el reloj baja una unidad cada cinco frames
 	dec (hl)			;d3c0
-	ret nz			;d3c1
+	ret nz			;d3c1   ; Faltan frames para bajar el reloj
 	ld (hl),005h		;d3c2
 	ld hl,0db5dh		;d3c4   ; Los tres digitos del reloj, el mas bajo primero
 	ld b,003h		;d3c7
-	scf			;d3c9
+	scf			;d3c9   ; El acarreo puesto es el 1 que se resta
 L_D3CA:
 	ld a,(hl)			;d3ca   ; Resta 1 al digito con el acarreo que traiga
 	sbc a,000h		;d3cb
 	ld (hl),a			;d3cd
-	jr nc,PINTA_TIEMPO		;d3ce
+	jr nc,PINTA_TIEMPO		;d3ce   ; Sin acarreo no hay que tocar mas digitos
 	ld (hl),009h		;d3d0   ; Si se pasa de 0, ese digito vuelve a 9 y el acarreo sigue
 	inc hl			;d3d2
 	djnz L_D3CA		;d3d3
@@ -591,9 +591,9 @@ PINTA_TIEMPO:		; Los tres digitos de la cuenta atras, en la fila 18
 	ld (0f3dch),hl		;d3db
 	ld hl,0f3ddh		;d3de
 	ld de,0db5dh		;d3e1   ; Unidades, decenas y centenas
-	ld a,(de)			;d3e4
+	ld a,(de)			;d3e4   ; Las unidades
 	call PINTA_DIGITO		;d3e5
-	dec (hl)			;d3e8
+	dec (hl)			;d3e8   ; El digito siguiente va tres columnas a la izquierda
 	dec (hl)			;d3e9
 	dec (hl)			;d3ea
 	inc de			;d3eb
@@ -608,15 +608,15 @@ CHOQUE:		; Clase 0: la camara retrocede 0x28 y suena el golpe
 	ld hl,(0db53h)		;d3f7   ; Contra un obstaculo la camara retrocede 0x28
 	ld de,00028h		;d3fa
 	sbc hl,de		;d3fd
-	ld (0db53h),hl		;d3ff
+	ld (0db53h),hl		;d3ff   ; Resta 0x28 a la posicion de 16 bits, o sea 40 de 256 partes de columna
 	ld a,(0db75h)		;d402   ; El bit 1 del contador de frames hace temblar al jugador
 	and 002h		;d405
-	ld (0db57h),a		;d407
+	ld (0db57h),a		;d407   ; De 0 a 2 pixeles de altura, segun el frame
 	ld a,02ch		;d40a   ; Fotograma de choque
 	ld (0db67h),a		;d40c
 	ld hl,0dae1h		;d40f
 	call CARGA_PSG		;d412
-	ld bc,003e8h		;d415
+	ld bc,003e8h		;d415   ; Periodo 1000: un tono grave
 	call PONE_TONO_A		;d418
 	ld a,008h		;d41b   ; Efecto 8: ruido mientras se siga pegado al obstaculo
 	ld (0db6dh),a		;d41d
@@ -630,12 +630,12 @@ CAIDA:		; Se cae, se pierde una vida
 	ld hl,020e9h		;d429   ; Mascara 0x20E9: se cae sin poder hacer nada
 	ld (0db69h),hl		;d42c
 	ld hl,0db60h		;d42f   ; La caida arranca a velocidad 0x14
-	ld (hl),014h		;d432
+	ld (hl),014h		;d432   ; 0x14 de velocidad mientras cae
 	ld a,0ebh		;d434   ; 0xDB6B = 0xEB: el tiron hacia arriba antes de desaparecer
 	call LANZA_SALTO		;d436
 	ld hl,0dae1h		;d439
 	call CARGA_PSG		;d43c
-	ld bc,00100h		;d43f
+	ld bc,00100h		;d43f   ; Periodo de partida del tono de la caida
 	call PONE_TONO_A		;d442
 	ld a,007h		;d445   ; Efecto 7: ruido que va bajando
 	ld (0db6dh),a		;d447
@@ -643,15 +643,15 @@ L_D44A:
 	ld hl,0db75h		;d44a   ; La fisica del salto solo corre en los frames pares
 	bit 0,(hl)		;d44d
 	call z,FISICA_SALTO		;d44f
-	jr z,L_D46A		;d452
+	jr z,L_D46A		;d452   ; Ha tocado suelo: se acabo la caida
 	ld hl,0dabah		;d454   ; Ocho fotogramas de caida, uno cada dos frames
 	ld a,(0db75h)		;d457
-	sra a		;d45a
+	sra a		;d45a   ; Entre dos: cada fotograma dura dos frames
 	and 007h		;d45c
 	call HL_MAS_A		;d45e
 	ld a,(hl)			;d461
 	ld (0db67h),a		;d462
-	call FRAME		;d465
+	call FRAME		;d465   ; Un frame de juego con el jugador cayendo
 	jr L_D44A		;d468
 L_D46A:
 	ld hl,0db68h		;d46a   ; Al tocar suelo se paga con una vida
@@ -666,14 +666,14 @@ FISICA_SALTO:		; Un paso de la parabola: 0xDB6B sube de uno en uno y su cuarta p
 	ld hl,0db57h		;d47a
 	add a,(hl)			;d47d   ; Que se acumula en el desplazamiento del sprite
 	ld (hl),a			;d47e
-	ret			;d47f
+	ret			;d47f   ; Con el resultado a cero, los que llaman saben que ya ha tocado suelo
 PINTA_VIDAS:		; Las vidas se ven en el patron del sprite 10
 	ld a,(0db68h)		;d480   ; 0xFF vidas es haberse quedado sin ninguna
 	cp 0ffh		;d483
-	jp z,FIN_DE_PARTIDA		;d485
+	jp z,FIN_DE_PARTIDA		;d485   ; Sin vidas: fin de la partida
 	sla a		;d488   ; Patron = (0x13 - 4*vidas) * 4
 	sla a		;d48a
-	neg		;d48c
+	neg		;d48c   ; Cambia el signo: cuantas menos vidas, mayor el patron
 	add a,013h		;d48e
 	sla a		;d490
 	sla a		;d492
@@ -686,17 +686,17 @@ MARCA_PROGRESO:		; La X del sprite 12 es la columna de camara: la marca de avanc
 FIN_DE_PARTIDA:		; Sin vidas o sin tiempo: apaga los sprites y vuelve al titulo
 	ld a,02ch		;d4a3   ; Fotograma de derrota
 	ld (0db67h),a		;d4a5
-	call PINTA_JUGADOR		;d4a8
+	call PINTA_JUGADOR		;d4a8   ; El jugador se queda en la postura de derrota
 	ld b,064h		;d4ab   ; Dos segundos parado
 	call ESPERA_B_FRAMES		;d4ad
 	ld hl,01b00h		;d4b0   ; Y = 0xC0 en el sprite 0 apaga todos los sprites
 	ld a,0c0h		;d4b3
 	call 0004dh		;d4b5   ; BIOS WRTVRM - Writes data in VRAM
 	ld hl,0bd00h		;d4b8   ; La pantalla de titulo esta en 0xBD00
-	ld de,01800h		;d4bb
+	ld de,01800h		;d4bb   ; Destino: la tabla de nombres
 	ld bc,00300h		;d4be
 	call 0005ch		;d4c1   ; BIOS LDIRVM - Block transfers to VRAM from memory
-	call VUELVE_AL_TITULO		;d4c4
+	call VUELVE_AL_TITULO		;d4c4   ; No vuelve: de ahi se salta a 0xC000
 BONUS_TIEMPO:		; Clase 2: la casilla se gasta y suma 20 al reloj
 	ld a,(hl)			;d4c7   ; La casilla recogida pasa a 0x18, que ya no colisiona ni se anima
 	and 0c0h		;d4c8
@@ -706,7 +706,7 @@ BONUS_TIEMPO:		; Clase 2: la casilla se gasta y suma 20 al reloj
 	ld hl,0db5eh		;d4d0   ; 0xDB5E son las decenas del reloj: +2 son 20 segundos
 	ld a,(hl)			;d4d3
 	add a,002h		;d4d4
-	daa			;d4d6
+	daa			;d4d6   ; Si las decenas pasan de 9, el acarreo queda en los cuatro bits altos
 	push af			;d4d7
 	and 00fh		;d4d8
 	ld (hl),a			;d4da
@@ -717,25 +717,25 @@ BONUS_TIEMPO:		; Clase 2: la casilla se gasta y suma 20 al reloj
 	srl a		;d4e1
 	srl a		;d4e3
 	add a,(hl)			;d4e5
-	ld (hl),a			;d4e6
+	ld (hl),a			;d4e6   ; Las centenas con el acarreo sumado
 	ld hl,0dae1h		;d4e7   ; Efecto 1: tono que baja
 	call CARGA_PSG		;d4ea
-	ld bc,00032h		;d4ed
+	ld bc,00032h		;d4ed   ; Periodo de partida: agudo
 	call PONE_TONO_A		;d4f0
 	ld a,001h		;d4f3
-	ld (0db6dh),a		;d4f5
+	ld (0db6dh),a		;d4f5   ; El motor de sonido hace el resto
 	ret			;d4f8
 CASILLA_RAPIDA:		; Clase 13: fuerza la velocidad a 0x28 y arranca el sonido ondulante
 	ld a,028h		;d4f9   ; Fotograma de tramo rapido
 	ld (0db67h),a		;d4fb
 	ld a,028h		;d4fe   ; Y velocidad fija 0x28
-	ld (0db60h),a		;d500
+	ld (0db60h),a		;d500   ; No hay que pulsar nada: la pone la casilla
 	ld a,(0db6dh)		;d503   ; Si ya esta sonando, solo repinta
 	cp 006h		;d506
 	jp z,PINTA_JUGADOR		;d508
 	ld hl,0dae1h		;d50b
 	call CARGA_PSG		;d50e
-	ld bc,00046h		;d511
+	ld bc,00046h		;d511   ; Periodo del que parte la ondulacion
 	call PONE_TONO_A		;d514
 	ld e,00ah		;d517   ; Volumen del canal A
 	ld a,008h		;d519
@@ -758,13 +758,13 @@ TRAMPOLIN:		; Clase 11: dibuja el trampolin y sale despedido hacia arriba
 	dec hl			;d53e
 L_D53F:
 	ld b,000h		;d53f   ; Primer fotograma del trampolin
-	ld (0db77h),hl		;d541
+	ld (0db77h),hl		;d541   ; La casilla izquierda, donde se va a dibujar
 	call DIBUJA_TRAMPOLIN		;d544
 	ld a,0e6h		;d547   ; 0xDB6B = 0xE6: el impulso mas fuerte del juego
 	call LANZA_SALTO		;d549
 	ld a,03ch		;d54c   ; Y sale disparado a velocidad 0x3C
 	ld (0db60h),a		;d54e
-	call FISICA_SALTO		;d551
+	call FISICA_SALTO		;d551   ; Un paso de vuelo entre los dos fotogramas
 	ld b,004h		;d554   ; Segundo fotograma, cuatro casillas mas alla en el juego de graficos
 	call DIBUJA_TRAMPOLIN		;d556
 	call FISICA_SALTO		;d559
@@ -772,14 +772,14 @@ L_D53F:
 	ld (0db67h),a		;d55e   ; Fotograma en el aire
 	ld hl,020e9h		;d561   ; Mascara del salto
 	ld (0db69h),hl		;d564
-	jp BUCLE_EN_EL_AIRE		;d567
+	jp BUCLE_EN_EL_AIRE		;d567   ; Desde aqui es un salto como los demas
 DIBUJA_TRAMPOLIN:		; Escribe en el mapa un bloque de 2x2 casillas a partir de la 0x2A
 	ld hl,(0db77h)		;d56a   ; El trampolin se dibuja en la fila de arriba y en la del jugador
 	dec h			;d56d
 	ld a,(hl)			;d56e
 	and 0c0h		;d56f   ; Se respetan los dos bits altos de la casilla
 	or 02ah		;d571   ; Las cuatro casillas van seguidas a partir de la 0x2A
-	add a,b			;d573
+	add a,b			;d573   ; B elige el fotograma: 0 o 4 casillas mas alla
 	ld (hl),a			;d574
 	inc hl			;d575
 	inc a			;d576
@@ -790,13 +790,13 @@ DIBUJA_TRAMPOLIN:		; Escribe en el mapa un bloque de 2x2 casillas a partir de la
 	ld (hl),a			;d57b
 	inc hl			;d57c
 	inc a			;d57d
-	ld (hl),a			;d57e
+	ld (hl),a			;d57e   ; La cuarta casilla del bloque de 2x2
 	ld hl,020e1h		;d57f   ; Mascara 0x20E1: solo fondo, mapa, animacion y jugador
 	ld (0db69h),hl		;d582
 	ld b,004h		;d585   ; Cuatro frames para que se vea
 L_D587:
 	push bc			;d587
-	call FRAME		;d588
+	call FRAME		;d588   ; El jugador se queda quieto encima mientras se ve
 	pop bc			;d58b
 	djnz L_D587		;d58c
 	ret			;d58e
@@ -819,7 +819,7 @@ L_D5AE:
 	call PINTA_SPRITE_0		;d5b4
 	ld a,(0db75h)		;d5b7   ; Se acaba al dar la vuelta el contador de frames
 	and a			;d5ba
-	jr z,L_D5CA		;d5bb
+	jr z,L_D5CA		;d5bb   ; El contador ha vuelto a cero: 231 frames
 	call CLASE_DE_CASILLA		;d5bd   ; O antes, si se llega a un obstaculo o a un agujero
 	cp 001h		;d5c0
 	jr z,L_D5CA		;d5c2
@@ -828,7 +828,7 @@ L_D5AE:
 	jr L_D5AE		;d5c8
 L_D5CA:
 	ld hl,01b00h		;d5ca   ; Apaga los sprites
-	ld a,0c0h		;d5cd
+	ld a,0c0h		;d5cd   ; Y = 0xC0 en el sprite 0
 	call 0004dh		;d5cf   ; BIOS WRTVRM - Writes data in VRAM
 	jp 00090h		;d5d2   ; BIOS GICINI - Initialises PSG and sets initial value for the PLAY statement
 L_D5D5:
@@ -839,15 +839,15 @@ L_D5D5:
 	call LISTA_ESPECIALES		;d5db   ; El mapa ha cambiado: se rehace la lista de animables
 	ld hl,0dae1h		;d5de   ; Efecto 5
 	call CARGA_PSG		;d5e1
-	ld bc,000ffh		;d5e4
+	ld bc,000ffh		;d5e4   ; Periodo 255 para empezar
 	call PONE_TONO_A		;d5e7
 	ld a,005h		;d5ea
 	ld (0db6dh),a		;d5ec
 	ld a,(0db68h)		;d5ef   ; Cuatro vidas es el tope
 	cp 004h		;d5f2
-	ret z			;d5f4
+	ret z			;d5f4   ; Con cuatro ya no se suma otra
 	inc a			;d5f5
-	ld (0db68h),a		;d5f6
+	ld (0db68h),a		;d5f6   ; Una vida mas
 	jp PINTA_VIDAS		;d5f9
 CARGA_GRAFICOS:		; Recorre una tabla de pares (origen comprimido, destino VRAM) hasta el 0x0000
 	nop			;d5fc
@@ -859,7 +859,7 @@ CARGA_GRAFICOS:		; Recorre una tabla de pares (origen comprimido, destino VRAM) 
 	or e			;d602
 	ret z			;d603
 	push hl			;d604
-	ex de,hl			;d605
+	ex de,hl			;d605   ; HL pasa a ser el bloque comprimido
 	call DESCOMPRIME		;d606   ; Se descomprime al buffer
 	pop hl			;d609
 	ld e,(hl)			;d60a   ; Destino: la direccion de VRAM
@@ -868,7 +868,7 @@ CARGA_GRAFICOS:		; Recorre una tabla de pares (origen comprimido, destino VRAM) 
 	inc hl			;d60d
 	push hl			;d60e
 	ld bc,00800h		;d60f   ; Cada bloque son 2048 bytes de VRAM
-	ld hl,0dd7ah		;d612
+	ld hl,0dd7ah		;d612   ; Del buffer a la VRAM
 	di			;d615
 	call 0005ch		;d616   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	pop hl			;d619
@@ -884,7 +884,7 @@ CARGA_NIVEL:		; Trae mapa y fondo desde la pagina 0. Con el nivel 6 se acaba el 
 	sla h		;d62b
 	push hl			;d62d
 	call 0f00fh		;d62e   ; Conmuta la pagina 0 a RAM: los mapas estan debajo de la ROM del BIOS
-	ld de,0dd7ah		;d631
+	ld de,0dd7ah		;d631   ; Destino: el mapa de trabajo
 	ld bc,00800h		;d634
 	pop hl			;d637
 	nop			;d638   ; Los 2048 bytes del mapa: 8 filas de 256 columnas
@@ -894,7 +894,7 @@ CARGA_NIVEL:		; Trae mapa y fondo desde la pagina 0. Con el nivel 6 se acaba el 
 	ld h,a			;d640
 	sla h		;d641
 	ld l,000h		;d643
-	ld de,0db7ah		;d645
+	ld de,0db7ah		;d645   ; Destino: el fondo de trabajo
 	ld bc,00200h		;d648   ; 512 bytes: 8 filas de 64 columnas
 	ldir		;d64b
 	call 0f000h		;d64d   ; Devuelve la ROM del BIOS a la pagina 0
@@ -905,7 +905,7 @@ CARGA_NIVEL:		; Trae mapa y fondo desde la pagina 0. Con el nivel 6 se acaba el 
 	ei			;d654
 	xor a			;d655   ; Sin salto pendiente, a velocidad cero
 	ld (0db57h),a		;d656
-	ld (0db60h),a		;d659
+	ld (0db60h),a		;d659   ; Parado: la velocidad la pone el jugador
 	ld (0db6bh),a		;d65c
 	ld a,050h		;d65f   ; Altura de partida
 	ld (0db55h),a		;d661
@@ -923,7 +923,7 @@ EMPIEZA_PARTIDA:		; Inicializacion de la fase: pila, paginacion, interrupcion, g
 	push hl			;d67f
 	push de			;d680
 	push bc			;d681
-	call 0f000h		;d682
+	call 0f000h		;d682   ; ROM del BIOS en la pagina 0
 	pop bc			;d685
 	pop de			;d686
 	pop hl			;d687
@@ -968,7 +968,7 @@ EMPIEZA_PARTIDA:		; Inicializacion de la fase: pila, paginacion, interrupcion, g
 	nop			;d6ae
 	ld hl,INTERRUPCION		;d6af   ; Se engancha la interrupcion propia en H.TIMI
 	ld (0fda0h),hl		;d6b2
-	ld a,0c3h		;d6b5
+	ld a,0c3h		;d6b5   ; 0xC3 es JP: el hook salta a INTERRUPCION
 	ld (0fd9fh),a		;d6b7
 	call PONE_REGISTROS_VDP		;d6ba   ; SCREEN 2 con sprites de 16x16
 	ld hl,01b00h		;d6bd   ; Y = 0xC0 en el sprite 0: apagados todos mientras se carga
@@ -978,25 +978,25 @@ EMPIEZA_PARTIDA:		; Inicializacion de la fase: pila, paginacion, interrupcion, g
 	call CARGA_GRAFICOS		;d6c8
 	ld hl,04500h		;d6cb   ; El marcador, 256 bytes: las filas 16 a 23 de la pantalla
 	ld bc,00100h		;d6ce
-	ld de,01a00h		;d6d1
+	ld de,01a00h		;d6d1   ; Destino: la fila 16 de la pantalla
 	call 0005ch		;d6d4   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	ld hl,01b00h		;d6d7   ; Se limpian los 32 atributos de sprite
 	ld bc,00080h		;d6da
-	ld a,0c0h		;d6dd
+	ld a,0c0h		;d6dd   ; Y = 0xC0 en los 32
 	call 00056h		;d6df   ; BIOS FILVRM - Fills VRAM with value
 	ld hl,0dac2h		;d6e2   ; Y se ponen los tres sprites fijos del marcador: vidas, adorno y marca de avance
 	ld de,01b28h		;d6e5
-	ld bc,0000ch		;d6e8
+	ld bc,0000ch		;d6e8   ; Tres sprites de 4 bytes
 	call 0005ch		;d6eb   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	ld ix,0db59h		;d6ee   ; Marcador a cero
 	ld (ix+000h),000h		;d6f2
 	ld (ix+001h),000h		;d6f6
 	ld (ix+002h),000h		;d6fa
 	ld a,090h		;d6fe   ; Posicion de partida sobre la diagonal
-	ld (0db56h),a		;d700
+	ld (0db56h),a		;d700   ; A 0x90 de X, y la Y sale de ella
 	xor a			;d703   ; Se empieza por el nivel 0
 	ld (0db5ch),a		;d704
-	call CARGA_NIVEL		;d707
+	call CARGA_NIVEL		;d707   ; Mapa, fondo, vidas y reloj del nivel
 BUCLE_PRINCIPAL:		; Tres instrucciones: reponer la pila, llamar a FRAME y rearmar la mascara
 	ld sp,0f37fh		;d70a   ; La pila se repone en cada vuelta: los manejadores de colision saltan sin limpiarla
 	call FRAME		;d70d   ; Una vuelta de juego
@@ -1005,10 +1005,10 @@ BUCLE_PRINCIPAL:		; Tres instrucciones: reponer la pila, llamar a FRAME y rearma
 	jr BUCLE_PRINCIPAL		;d716
 SCROLL_INTERMEDIO:		; Corre una columna a la izquierda las 16 filas del buffer y lo vuelca a 0x1800
 	ld hl,0dd7bh		;d718   ; Buffer de 16 filas de 32 casillas
-	ld de,0dd7ah		;d71b
+	ld de,0dd7ah		;d71b   ; Destino una casilla antes: por eso se corre a la izquierda
 	ld a,010h		;d71e   ; Dieciseis filas
 L_D720:
-	ld (0db73h),a		;d720
+	ld (0db73h),a		;d720   ; Filas que quedan
 	push bc			;d723
 	push hl			;d724
 	push de			;d725
@@ -1017,11 +1017,11 @@ L_D720:
 	bit 0,(ix+001h)		;d72a   ; El bit 0 de 0xDB6A elige si entra dibujo de verdad
 	jr z,L_D73E		;d72e
 	push de			;d730
-	ld de,0979ah		;d731
+	ld de,0979ah		;d731   ; El dibujo esta 0x979A mas abajo que el buffer
 	ld a,(0db74h)		;d734
 	sbc hl,de		;d737
 	call HL_MAS_A		;d739
-	ld a,(hl)			;d73c
+	ld a,(hl)			;d73c   ; La casilla de esta fila que toca enseniar
 	pop de			;d73d
 L_D73E:
 	ld (de),a			;d73e   ; La casilla que entra por la derecha
@@ -1033,7 +1033,7 @@ L_D73E:
 	ex de,hl			;d747
 	call HL_MAS_A		;d748
 	ld a,(0db73h)		;d74b
-	dec a			;d74e
+	dec a			;d74e   ; Una fila menos
 	jr nz,L_D720		;d74f
 	ld hl,0db74h		;d751   ; Una columna mas metida
 	inc (hl)			;d754
@@ -1045,10 +1045,10 @@ FIN_DE_NIVEL:		; Se llega al final: bonus, pantalla intermedia y siguiente nivel
 	ld sp,0f37fh		;d761   ; Se tira la pila que dejaran los manejadores de colision
 	ld a,(0db57h)		;d764   ; Si se llega en el aire, primero se aterriza
 	and a			;d767
-	jr z,L_D777		;d768
+	jr z,L_D777		;d768   ; Ya esta en el suelo
 	halt			;d76a
 	ld hl,0db56h		;d76b
-	inc (hl)			;d76e
+	inc (hl)			;d76e   ; Mientras cae sigue avanzando
 	call PINTA_JUGADOR		;d76f
 	call FISICA_SALTO		;d772
 	jr FIN_DE_NIVEL		;d775
@@ -1058,16 +1058,16 @@ L_D777:
 	call PINTA_JUGADOR		;d77b
 	ld hl,0db56h		;d77e
 	inc (hl)			;d781
-	jr nz,L_D777		;d782
+	jr nz,L_D777		;d782   ; Hasta que la X da la vuelta
 	call BONUS_FINAL		;d784   ; Bonus: lo que quede de reloj se convierte en puntos
 	ld hl,04300h		;d787   ; Fondo de la pantalla intermedia, 16 filas
-	ld de,01800h		;d78a
+	ld de,01800h		;d78a   ; A las 16 primeras filas de la pantalla
 	ld bc,00200h		;d78d
 	call 0005ch		;d790   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	ld hl,0db35h		;d793   ; Y su juego de graficos
 	call CARGA_GRAFICOS		;d796
 	ld a,04fh		;d799   ; El jugador entra por la izquierda
-	ld (0db55h),a		;d79b
+	ld (0db55h),a		;d79b   ; La fila del suelo de esta pantalla
 	xor a			;d79e
 	ld (0db57h),a		;d79f
 	ld hl,0daeeh		;d7a2   ; Musica de la pantalla intermedia
@@ -1077,24 +1077,24 @@ L_D7A8:
 	call PINTA_JUGADOR		;d7ab
 	ld bc,07c05h		;d7ae   ; Un sprite mas encima del jugador
 	call PINTA_SPRITE_0		;d7b1
-	ld hl,0db56h		;d7b4
+	ld hl,0db56h		;d7b4   ; Avanza un pixel por frame
 	inc (hl)			;d7b7
 	halt			;d7b8
 	ld a,(hl)			;d7b9
 	cp 029h		;d7ba   ; Anda hasta la columna 0x29
 	jr c,L_D7A8		;d7bc
 	xor a			;d7be
-	ld (0db67h),a		;d7bf
+	ld (0db67h),a		;d7bf   ; Fotograma 0 para el salto
 	ld a,0e8h		;d7c2   ; Salto largo
 	ld (0db6bh),a		;d7c4
 	ld a,003h		;d7c7   ; Tres pixeles por frame
 	ld (0db53h),a		;d7c9
 	call AVANZA_SALTANDO		;d7cc
 	ld a,004h		;d7cf
-	ld (0db6dh),a		;d7d1
+	ld (0db6dh),a		;d7d1   ; Efecto 4: el tono baja despacio y arrastra al ruido
 	ld hl,04300h		;d7d4   ; El fondo tambien pasa al buffer de scroll
 	ld de,0dd7ah		;d7d7
-	ld bc,00200h		;d7da
+	ld bc,00200h		;d7da   ; Las 16 filas de 32 casillas
 	ldir		;d7dd
 	xor a			;d7df
 	ld (0db74h),a		;d7e0
@@ -1104,8 +1104,8 @@ L_D7E3:
 	jr z,L_D7FC		;d7e8
 	neg		;d7ea
 	ld b,a			;d7ec
-	call ESPERA_B_FRAMES		;d7ed
-	ld bc,0000bh		;d7f0
+	call ESPERA_B_FRAMES		;d7ed   ; B = 16 menos las columnas ya pasadas
+	ld bc,0000bh		;d7f0   ; Solo se corren once casillas de cada fila
 	res 0,(ix+001h)		;d7f3   ; Las columnas que entran van vacias
 	call SCROLL_INTERMEDIO		;d7f7
 	jr L_D7E3		;d7fa
@@ -1114,20 +1114,20 @@ L_D7FC:
 	ld hl,0dafdh		;d7ff   ; Segunda musica de la pantalla intermedia
 	call CARGA_PSG		;d802
 	xor a			;d805
-	ld (0db74h),a		;d806
+	ld (0db74h),a		;d806   ; Cuenta de columnas otra vez a cero
 	ld a,0f0h		;d809
-	ld (0db6bh),a		;d80b
+	ld (0db6bh),a		;d80b   ; Impulso 0xF0, o sea -16: un bote mas corto
 L_D80E:
 	ld bc,0001fh		;d80e   ; Doce columnas mas de scroll
 	ld ix,0db69h		;d811
 	set 0,(ix+001h)		;d815   ; Estas si traen dibujo
 	halt			;d819
 	call SCROLL_INTERMEDIO		;d81a
-	call FISICA_SALTO		;d81d
+	call FISICA_SALTO		;d81d   ; Sigue la parabola mientras corre la pantalla
 	call PINTA_JUGADOR		;d820
 	ld bc,07c05h		;d823
 	call PINTA_SPRITE_0		;d826
-	ld hl,01b11h		;d829
+	ld hl,01b11h		;d829   ; La X del sprite 4, la primera barra
 	call CORRE_BARRAS		;d82c   ; Y las barras van corriendose
 	ld a,(0db74h)		;d82f   ; Doce columnas
 	cp 00ch		;d832
@@ -1143,7 +1143,7 @@ L_D83E:
 	ld hl,0db56h		;d84a
 	inc (hl)			;d84d
 	halt			;d84e
-	jr nz,L_D83E		;d84f
+	jr nz,L_D83E		;d84f   ; Hasta que se sale de la pantalla
 	call APAGA_SONIDO		;d851   ; Se corta el sonido
 	ld hl,01b10h		;d854   ; Y se apagan las barras
 	ld bc,00010h		;d857
@@ -1187,7 +1187,7 @@ PINTA_SPRITE_0:		; Sprite 0 sobre el jugador, con el patron B y el color C
 	ld a,(0db55h)		;d8a0   ; A la Y se le suma el salto, igual que en el jugador
 	ld d,a			;d8a3
 	ld a,(0db57h)		;d8a4
-	add a,d			;d8a7
+	add a,d			;d8a7   ; Y del suelo mas altura del salto
 	ld iy,0daddh		;d8a8
 	ld (iy+000h),a		;d8ac
 	ld a,(0db56h)		;d8af
@@ -1200,19 +1200,19 @@ AVANZA_SALTANDO:		; Avanza (0xDB53) pixeles por frame hasta que el salto toca su
 	ld hl,0db56h		;d8bf   ; Avanza por la diagonal lo que diga 0xDB53
 	ld a,(0db53h)		;d8c2
 	add a,(hl)			;d8c5
-	ld (hl),a			;d8c6
+	ld (hl),a			;d8c6   ; La X nueva
 	call FISICA_SALTO		;d8c7   ; Un paso de la parabola
 	push af			;d8ca
 	call PINTA_JUGADOR		;d8cb
 	ld bc,07c05h		;d8ce
-	call PINTA_SPRITE_0		;d8d1
+	call PINTA_SPRITE_0		;d8d1   ; El sprite de encima viaja con el jugador
 	pop af			;d8d4
 	ret z			;d8d5   ; Hasta que el salto se acaba
 	halt			;d8d6
 	jr AVANZA_SALTANDO		;d8d7
 BARRAS_MUSICA:		; Coloca los sprites 4 a 7, las barras que se mueven con la musica
 	ld ix,0daddh		;d8d9   ; Cuatro barras, todas con el mismo patron y color
-	ld (ix+001h),000h		;d8dd
+	ld (ix+001h),000h		;d8dd   ; Todas nacen en X = 0
 	ld (ix+002h),06ch		;d8e1
 	ld (ix+003h),005h		;d8e5
 	ld (ix+000h),00ah		;d8e9   ; Cada una a su altura
@@ -1232,7 +1232,7 @@ L_D90D:
 	halt			;d90f
 L_D910:
 	push bc			;d910
-	ld a,008h		;d911
+	ld a,008h		;d911   ; De 8 menos B sale el sprite: 4, 5, 6 y 7
 	sub b			;d913
 	call MUEVE_BARRA		;d914
 	pop bc			;d917
@@ -1243,7 +1243,7 @@ L_D910:
 MUEVE_BARRA:		; La X de la barra sigue al registro 6 del PSG y el color va cambiando
 	ld hl,01b00h		;d920   ; El atributo X de la barra
 	push af			;d923
-	sla a		;d924
+	sla a		;d924   ; Por cuatro: lo que ocupa cada atributo
 	sla a		;d926
 	call HL_MAS_A		;d928
 	inc hl			;d92b
@@ -1259,7 +1259,7 @@ MUEVE_BARRA:		; La X de la barra sigue al registro 6 del PSG y el color va cambi
 	add a,e			;d93b
 	ld e,a			;d93c
 	call 0004ah		;d93d   ; BIOS RDVRM - Reads the content of VRAM
-	add a,e			;d940
+	add a,e			;d940   ; La X que tenia mas lo que diga el ruido
 	jp c,0004dh		;d941   ; BIOS WRTVRM - Writes data in VRAM
 	call 0004dh		;d944   ; BIOS WRTVRM - Writes data in VRAM
 	ld a,r		;d947   ; El registro R da un color distinto cada vez
@@ -1285,7 +1285,7 @@ BONUS_FINAL:		; Al acabar el nivel, cada unidad de tiempo que sobra vale 375 pun
 	call CUENTA_ATRAS		;d964   ; Se descuenta el reloj a toda velocidad
 	ld a,(0db5dh)		;d967
 	and a			;d96a
-	jr nz,BONUS_FINAL		;d96b
+	jr nz,BONUS_FINAL		;d96b   ; Hasta que las unidades lleguen a cero
 	ld hl,00000h		;d96d   ; El 0 es una direccion de la ROM: el inc (hl) de SUMA_375 no estropea nada
 	call SUMA_375		;d970
 	xor a			;d973   ; Se acaba cuando los tres digitos estan a cero
@@ -1334,10 +1334,10 @@ L_D9C0:
 	ld l,a			;d9c7
 	ld a,001h		;d9c8
 	call 00096h		;d9ca   ; BIOS RDPSG - Reads value from PSG-register
-	ld h,a			;d9cd
+	ld h,a			;d9cd   ; HL = periodo del canal A
 	and a			;d9ce
 	ld de,00014h		;d9cf   ; Baja 0x14 por frame, y al pasarse se calla
-	sbc hl,de		;d9d2
+	sbc hl,de		;d9d2   ; El periodo de 16 bits, 20 menos
 	jp c,APAGA_SONIDO		;d9d4
 	xor a			;d9d7
 	ld e,l			;d9d8

@@ -106,32 +106,32 @@ ARRANQUE:		; Punto de entrada del juego
 	nop			;c036
 	call LIMPIA_PANTALLA		;c037   ; Borra los 16 KB de VRAM antes de nada
 	ld hl,0c3ceh		;c03a   ; Tabla de pares registro/valor del VDP para la pantalla de titulo
-	call L_C2AE		;c03d
+	call L_C2AE		;c03d   ; Escribe los registros del VDP uno a uno
 	ld hl,01b00h		;c040   ; Apaga los 32 sprites poniendolos fuera de pantalla (Y = 0xC0)
-	ld a,0c0h		;c043
-	ld bc,00080h		;c045
+	ld a,0c0h		;c043   ; Y = 0xC0: por debajo de la pantalla
+	ld bc,00080h		;c045   ; 32 sprites de 4 bytes cada uno
 	call 00056h		;c048   ; BIOS FILVRM - Fills VRAM with value
 	ld hl,INTERRUPCION_TITULO		;c04b   ; Engancha 0xC105 en el hook H.TIMI, que el BIOS llama en cada interrupcion de video
 	ld (0fda0h),hl		;c04e
-	ld a,0c3h		;c051
+	ld a,0c3h		;c051   ; 0xC3 es el codigo de JP: el hook queda como un salto a la rutina
 	ld (0fd9fh),a		;c053
 	call ARRANCA_MUSICA		;c056   ; Las tres voces de la musica arrancan antes de dibujar
 	ld a,(0c52eh)		;c059   ; Segun la bandera, portada normal o pantalla de final de partida
 	and a			;c05c
-	jr z,L_C074		;c05d
+	jr z,L_C074		;c05d   ; Con un 0 no se viene de ganar: portada normal
 	ld hl,0bd00h		;c05f   ; Vuelca la tabla de nombres de 0xBD00 a la VRAM
-	ld de,01800h		;c062
-	ld bc,00300h		;c065
+	ld de,01800h		;c062   ; Destino: la tabla de nombres
+	ld bc,00300h		;c065   ; La pantalla entera, 32x24 casillas
 	call 0005ch		;c068   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	ld hl,0c510h		;c06b   ; El juego de graficos de la presentacion
 	call CARGA_GRAFICOS_2		;c06e
 	jp SCROLL_MENSAJE		;c071   ; Al terminar el juego no hay atraccion: se pasa el mensaje de despedida
 L_C074:
 	ld hl,04000h		;c074   ; Vuelca el mapa de la pantalla de presentacion (0x4000)
-	ld bc,00300h		;c077
+	ld bc,00300h		;c077   ; 768 casillas, la pantalla entera
 	ld de,01800h		;c07a
 	call 0005ch		;c07d   ; BIOS LDIRVM - Block transfers to VRAM from memory
-	ld hl,0c510h		;c080
+	ld hl,0c510h		;c080   ; Los mismos graficos que usa la pantalla final
 	call CARGA_GRAFICOS_2		;c083
 BUCLE_ATRACCION:		; El bucle del modo atraccion: encadena las cinco escenas y vuelve a empezar
 	call ESCENA_2		;c086   ; Las cinco escenas del modo atraccion, en bucle hasta que alguien pulse
@@ -139,11 +139,11 @@ BUCLE_ATRACCION:		; El bucle del modo atraccion: encadena las cinco escenas y vu
 	call ESCENA_3		;c08c
 	call ESCENA_4		;c08f
 	call ESCENA_5		;c092
-	jr BUCLE_ATRACCION		;c095
+	jr BUCLE_ATRACCION		;c095   ; Y otra vez desde la escena 2
 ESCENA_1:		; Primera escena: coloca la bola y la deja rebotando hasta que se pulsa disparo
 	xor a			;c097   ; X a cero y sin altura de bote
-	ld (0c532h),a		;c098
-	ld (0c533h),a		;c09b
+	ld (0c532h),a		;c098   ; X a cero: pegado al borde izquierdo
+	ld (0c533h),a		;c09b   ; Y a ras de suelo
 	ld a,04ch		;c09e   ; 0x4C es la Y de partida: 0xC531 es la fila, no la columna
 	ld (0c531h),a		;c0a0
 L_C0A3:
@@ -154,11 +154,11 @@ L_C0A3:
 	ld (0c534h),a		;c0ad
 L_C0B0:
 	call FISICA_BOTE		;c0b0   ; Un paso de la parabola; al tocar suelo se vuelve a botar
-	jr z,L_C0A3		;c0b3
+	jr z,L_C0A3		;c0b3   ; Toco suelo: otro bote
 	ld hl,0c532h		;c0b5   ; La X avanza de uno en uno y se acaba al dar la vuelta
 	inc (hl)			;c0b8
 	ret z			;c0b9
-	call PINTA_BOLA		;c0ba
+	call PINTA_BOLA		;c0ba   ; La repinta en el sitio nuevo
 	halt			;c0bd   ; Espera al retrazo: la animacion va a 50/60 fotogramas por segundo
 	jr L_C0B0		;c0be
 PREPARA_BOLA:		; Deja la bola en su fotograma inicial y pinta los cuatro sprites
@@ -170,7 +170,7 @@ PREPARA_BOLA:		; Deja la bola en su fotograma inicial y pinta los cuatro sprites
 	ret			;c0cd
 HL_MAS_A:		; Utilidad: HL += A. La misma que 0xD123 en el motor
 	push de			;c0ce
-	ld e,a			;c0cf
+	ld e,a			;c0cf   ; A pasa a DE para poder sumarlo a HL
 	ld d,000h		;c0d0   ; D a cero: A se toma sin signo
 	add hl,de			;c0d2
 	pop de			;c0d3
@@ -179,8 +179,8 @@ LEE_DISPARO:		; GTTRIG: mira el espacio y tambien el boton del joystick
 	xor a			;c0d5
 	call 000d8h		;c0d6   ; BIOS GTTRIG - Returns current trigger status
 	and a			;c0d9
-	ret nz			;c0da
-	ld a,001h		;c0db
+	ret nz			;c0da   ; Espacio pulsado: no hace falta mirar mas
+	ld a,001h		;c0db   ; El 1 de GTTRIG es el boton del joystick 1
 	call 000d8h		;c0dd   ; BIOS GTTRIG - Returns current trigger status
 	and a			;c0e0
 	ret			;c0e1
@@ -189,7 +189,7 @@ DESCOMPRIME_2:		; El mismo descompresor RLE que 0xD2BE, pero volcando a 0xC540
 L_C0E5:
 	ld c,(hl)			;c0e5   ; Cada tramo empieza por una cuenta de 16 bits
 	inc hl			;c0e6
-	ld b,(hl)			;c0e7
+	ld b,(hl)			;c0e7   ; El byte alto lleva la marca de tramo repetido
 	inc hl			;c0e8
 	bit 7,b		;c0e9   ; Con el bit 15 puesto es un tramo repetido
 	jr z,L_C101		;c0eb
@@ -204,10 +204,10 @@ L_C0F4:
 	ld (de),a			;c0f7
 	inc de			;c0f8
 	dec bc			;c0f9
-	ld a,c			;c0fa
+	ld a,c			;c0fa   ; Quedan repeticiones mientras BC no sea cero
 	or b			;c0fb
 	jr nz,L_C0F4		;c0fc
-	inc hl			;c0fe
+	inc hl			;c0fe   ; Salta el byte repetido y va a por el tramo siguiente
 	jr L_C0E5		;c0ff
 L_C101:
 	ldir		;c101   ; Sin el bit 15, copia literal de BC bytes
@@ -224,7 +224,7 @@ INTERRUPCION_TITULO:		; Manejador enganchado en H.TIMI durante el titulo
 	pop bc			;c114
 	pop de			;c115
 	pop hl			;c116
-	ex af,af'			;c117
+	ex af,af'			;c117   ; Los registros alternativos tambien los guardo el BIOS
 	exx			;c118
 	pop af			;c119
 	pop bc			;c11a
@@ -245,40 +245,40 @@ INTERRUPCION_TITULO:		; Manejador enganchado en H.TIMI durante el titulo
 	nop			;c129
 	ret			;c12a
 FOTOGRAMA_BOLA:		; Saca el fotograma de la bola de los bits 2-3 del contador de frames
-	ld a,(0c53bh)		;c12b
+	ld a,(0c53bh)		;c12b   ; El contador que sube la interrupcion
 	and 00ch		;c12e   ; Los bits 2 y 3 del contador dan cuatro fotogramas de animacion
 	ld (0c534h),a		;c130
 	ret			;c133
 PINTA_BOLA:		; Monta los tres planos de color de la bola y los escribe como sprites
 	ld iy,0c3ech		;c134   ; Tres pasadas, una por plano de color: asi se hace un sprite multicolor en el MSX1. Los colores son 01 0F 0B, los mismos tres del jugador
 	ld hl,0c537h		;c138
-	ld b,003h		;c13b
+	ld b,003h		;c13b   ; Tres planos, tres sprites
 L_C13D:
 	ld a,(0c531h)		;c13d   ; La Y del protagonista
 	ld c,a			;c140
 	ld a,(0c533h)		;c141   ; Mas el desplazamiento del bote
 	add a,c			;c144
-	ld (iy+000h),a		;c145
+	ld (iy+000h),a		;c145   ; Byte 0 del atributo: la Y
 	ld a,(0c532h)		;c148   ; Y la X, tal cual
-	ld (iy+001h),a		;c14b
+	ld (iy+001h),a		;c14b   ; Byte 1: la X
 	ld a,(0c534h)		;c14e   ; Cada plano usa el patron siguiente
-	sub b			;c151
+	sub b			;c151   ; B va de 3 a 1: el plano 0, 1 o 2 es 3 - B
 	add a,003h		;c152
 	sla a		;c154
 	sla a		;c156
 	ld (iy+002h),a		;c158   ; El numero de patron va multiplicado por 4 porque los sprites son de 16x16
 	ld a,(hl)			;c15b   ; Un color por plano
-	ld (iy+003h),a		;c15c
+	ld (iy+003h),a		;c15c   ; Byte 3: el color
 	ld a,004h		;c15f   ; Los planos van en los sprites 3, 2 y 1
 	sub b			;c161
 	call ESCRIBE_SPRITE_2		;c162
-	inc hl			;c165
+	inc hl			;c165   ; El color del plano siguiente
 	djnz L_C13D		;c166
 	call LEE_DISPARO		;c168   ; Se mira el disparo en cada repintado: por eso vale desde cualquier escena
 	jp nz,EMPIEZA_PARTIDA		;c16b
 	ret			;c16e
 EMPIEZA_PARTIDA:		; Desengancha la interrupcion, silencia el PSG y salta al motor
-	ld hl,0fd9fh		;c16f
+	ld hl,0fd9fh		;c16f   ; 0xFD9F es H.TIMI, el hook de la interrupcion de video
 	ld (hl),0c9h		;c172   ; Mete un RET en el hook H.TIMI para desenganchar la interrupcion del titulo
 	call 00090h		;c174   ; BIOS GICINI - Initialises PSG and sets initial value for the PLAY statement | BIOS GICINI: calla el PSG antes de entrar en la partida
 	jp 0d000h		;c177   ; Al pulsar disparo se salta al motor del juego: es la unica entrada a 0xD000
@@ -299,25 +299,25 @@ ESCENA_5:		; Ultima escena del modo atraccion
 	ld (0c533h),a		;c18f
 	ld (0c532h),a		;c192
 	ld a,04ah		;c195
-	ld (0c531h),a		;c197
+	ld (0c531h),a		;c197   ; La fila del suelo: 0x4A
 L_C19A:
 	ld bc,0ec01h		;c19a   ; Un sprite mas encima del protagonista, patron 0xEC
 	call PINTA_SPRITE_0_2		;c19d
-	call PINTA_BOLA		;c1a0
+	call PINTA_BOLA		;c1a0   ; Y el protagonista en sus tres planos
 	ld hl,0c532h		;c1a3   ; La X avanza de tres en tres: la escena mas rapida
 	ld a,003h		;c1a6
 	add a,(hl)			;c1a8
-	ld (hl),a			;c1a9
+	ld (hl),a			;c1a9   ; El acarreo de la suma avisa de que ha dado la vuelta
 	halt			;c1aa
 	jr nc,L_C19A		;c1ab
 	ld hl,01b00h		;c1ad   ; Y al salirse de pantalla, apaga los sprites
-	ld a,0c0h		;c1b0
+	ld a,0c0h		;c1b0   ; Y = 0xC0 en el sprite 0
 	jp 0004dh		;c1b2   ; BIOS WRTVRM - Writes data in VRAM
 ESCENA_3:		; Tercera escena
 	xor a			;c1b5   ; Esta escena reinicia tambien el contador de frames
 	ld (0c532h),a		;c1b6
-	ld (0c533h),a		;c1b9
-	ld (0c53bh),a		;c1bc
+	ld (0c533h),a		;c1b9   ; Sin altura: esta escena empieza a ras de suelo
+	ld (0c53bh),a		;c1bc   ; El contador a cero, para que el vaiven empiece siempre igual
 	ld a,04ah		;c1bf
 	ld (0c531h),a		;c1c1
 	ld a,028h		;c1c4   ; Fotograma de tramo rapido
@@ -327,14 +327,14 @@ L_C1C9:
 	ld hl,0c532h		;c1cc
 	inc (hl)			;c1cf
 	inc (hl)			;c1d0
-	ret z			;c1d1
+	ret z			;c1d1   ; La X ha dado la vuelta: fin de la escena
 	halt			;c1d2
 	ld hl,0c533h		;c1d3   ; Va bajando un pixel por frame
 	inc (hl)			;c1d6
 	ld a,(0c53bh)		;c1d7   ; Menos cuando el bit 2 del contador esta puesto: entonces sube
 	and 004h		;c1da
 	jr z,L_C1C9		;c1dc
-	dec (hl)			;c1de
+	dec (hl)			;c1de   ; Dos menos, que con el que sumo antes queda en uno hacia arriba
 	dec (hl)			;c1df
 	jr L_C1C9		;c1e0
 ESCENA_4:		; Cuarta escena
@@ -342,20 +342,20 @@ ESCENA_4:		; Cuarta escena
 	ld (0c532h),a		;c1e3
 	ld (0c533h),a		;c1e6
 	ld a,04ah		;c1e9
-	ld (0c531h),a		;c1eb
+	ld (0c531h),a		;c1eb   ; Misma fila de suelo que las demas escenas
 L_C1EE:
 	ld a,(0c53bh)		;c1ee   ; Un fotograma nuevo cada dos frames
-	sra a		;c1f1
+	sra a		;c1f1   ; Entre dos: el patron cambia un frame si y otro no
 	and 007h		;c1f3
 	ld hl,0c3e4h		;c1f5   ; Los ocho patrones de la animacion, los mismos ocho de 0xDABA
 	call HL_MAS_A		;c1f8
-	ld a,(hl)			;c1fb
+	ld a,(hl)			;c1fb   ; El patron que toca de los ocho
 	ld (0c534h),a		;c1fc
 	call PINTA_BOLA		;c1ff
 	ld hl,0c532h		;c202   ; De dos en dos, hasta dar la vuelta
 	inc (hl)			;c205
 	inc (hl)			;c206
-	ret z			;c207
+	ret z			;c207   ; Fin de la escena al dar la vuelta la X
 	halt			;c208
 	jr L_C1EE		;c209
 CARGA_GRAFICOS_2:		; Gemelo de 0xD5FC: recorre una tabla de pares (origen, destino VRAM)
@@ -367,8 +367,8 @@ CARGA_GRAFICOS_2:		; Gemelo de 0xD5FC: recorre una tabla de pares (origen, desti
 	ld a,d			;c210   ; Un 0x0000 cierra la tabla
 	or e			;c211
 	ret z			;c212
-	push hl			;c213
-	ex de,hl			;c214
+	push hl			;c213   ; Guarda por donde va la tabla
+	ex de,hl			;c214   ; HL pasa a ser el bloque comprimido
 	call DESCOMPRIME_2		;c215   ; Se descomprime al buffer
 	pop hl			;c218
 	ld e,(hl)			;c219   ; Destino: la direccion de VRAM
@@ -377,7 +377,7 @@ CARGA_GRAFICOS_2:		; Gemelo de 0xD5FC: recorre una tabla de pares (origen, desti
 	inc hl			;c21c
 	push hl			;c21d
 	ld bc,00800h		;c21e   ; Cada bloque son 2048 bytes de VRAM
-	ld hl,0c540h		;c221
+	ld hl,0c540h		;c221   ; Del buffer recien descomprimido a la VRAM
 	call 0005ch		;c224   ; BIOS LDIRVM - Block transfers to VRAM from memory
 	pop hl			;c227
 	jr CARGA_GRAFICOS_2		;c228
@@ -387,9 +387,9 @@ ESCRIBE_SPRITE_2:		; Vuelca los 4 bytes de atributo de un sprite. Gemelo de 0xD8
 	push de			;c22c
 	sla a		;c22d   ; Cada atributo son cuatro bytes
 	sla a		;c22f
-	ld hl,01b00h		;c231
+	ld hl,01b00h		;c231   ; La tabla de atributos de sprite
 	call HL_MAS_A		;c234
-	ex de,hl			;c237
+	ex de,hl			;c237   ; Destino en DE, que es donde lo quiere LDIRVM
 	ld hl,0c3ech		;c238   ; Y, X, patron y color
 	ld bc,00004h		;c23b
 	call 0005ch		;c23e   ; BIOS LDIRVM - Block transfers to VRAM from memory
@@ -403,9 +403,9 @@ PINTA_SPRITE_0_2:		; Sprite 0 en la posicion del protagonista, con el patron B y
 	ld a,(0c533h)		;c249
 	add a,d			;c24c
 	ld iy,0c3ech		;c24d
-	ld (iy+000h),a		;c251
+	ld (iy+000h),a		;c251   ; Byte 0: la Y
 	ld a,(0c532h)		;c254
-	ld (iy+001h),a		;c257
+	ld (iy+001h),a		;c257   ; Byte 1: la X
 	ld (iy+002h),b		;c25a   ; El patron y el color vienen en B y C
 	ld (iy+003h),c		;c25d
 	xor a			;c260   ; Siempre el sprite 0
@@ -448,13 +448,13 @@ ESCENA_2:		; Segunda escena
 	ld (0c532h),a		;c28b
 	ld (0c533h),a		;c28e
 	ld a,04ah		;c291
-	ld (0c531h),a		;c293
+	ld (0c531h),a		;c293   ; Fila de suelo
 L_C296:
 	call FOTOGRAMA_BOLA		;c296   ; Aqui si se anima: cuatro fotogramas de andar
-	call PINTA_BOLA		;c299
+	call PINTA_BOLA		;c299   ; Pinta y mira el disparo
 	ld hl,0c532h		;c29c   ; Un pixel por frame, hasta dar la vuelta
 	inc (hl)			;c29f
-	ret z			;c2a0
+	ret z			;c2a0   ; Al dar la vuelta la X, a la escena 1
 	halt			;c2a1
 	jr L_C296		;c2a2
 LIMPIA_PANTALLA:		; Prepara la pantalla antes de dibujar
@@ -465,7 +465,7 @@ LIMPIA_PANTALLA:		; Prepara la pantalla antes de dibujar
 L_C2AE:
 	ld c,(hl)			;c2ae   ; Pares registro, valor
 	inc hl			;c2af
-	ld b,(hl)			;c2b0
+	ld b,(hl)			;c2b0   ; B es el valor y C el registro, como los quiere WRTVDP
 	inc hl			;c2b1
 	ld a,c			;c2b2
 	or b			;c2b3
@@ -477,12 +477,12 @@ L_C2AE:
 SCROLL_MENSAJE:		; Hace pasar el mensaje de fin de partida, letra a letra y pixel a pixel
 	call REINICIA_SCROLL		;c2bc   ; Renglon limpio y puntero al principio
 L_C2BF:
-	ld hl,(0c53dh)		;c2bf
+	ld hl,(0c53dh)		;c2bf   ; Por donde va el mensaje
 	inc hl			;c2c2
 	ld (0c53dh),hl		;c2c3
 	ld a,(hl)			;c2c6   ; Lee la siguiente letra del mensaje; el 0x00 lo devuelve al principio
 	and a			;c2c7
-	jp z,SCROLL_MENSAJE		;c2c8
+	jp z,SCROLL_MENSAJE		;c2c8   ; Con el 0 final, limpia y vuelve a pasar el mensaje
 	cp 020h		;c2cb
 	jr nz,L_C2D1		;c2cd
 	ld a,096h		;c2cf   ; El espacio (0x20) se cambia por 0x96 para que caiga en el hueco blanco de la tipografia
@@ -490,7 +490,7 @@ L_C2D1:
 	add a,069h		;c2d1   ; Sumando 0x69 el codigo ASCII se convierte en numero de tile
 	ld e,a			;c2d3
 	ld d,000h		;c2d4
-	sla e		;c2d6
+	sla e		;c2d6   ; Tres veces por dos: cada letra son ocho bytes
 	rl d		;c2d8
 	sla e		;c2da
 	rl d		;c2dc
@@ -504,7 +504,7 @@ L_C2D1:
 	ld b,008h		;c2ef   ; Ocho pasadas: una letra son ocho pixeles
 L_C2F1:
 	push bc			;c2f1
-	call DESPLAZA_UNA_FILA		;c2f2
+	call DESPLAZA_UNA_FILA		;c2f2   ; Todo el renglon, un pixel a la izquierda
 	ld hl,0cd40h		;c2f5   ; El renglon entero, 20 casillas de 8 bytes, a los patrones de 0x0800
 	ld de,00800h		;c2f8
 	ld bc,000a0h		;c2fb
@@ -513,7 +513,7 @@ L_C2F1:
 	halt			;c302
 	pop bc			;c303
 	djnz L_C2F1		;c304
-	call LEE_DISPARO		;c306
+	call LEE_DISPARO		;c306   ; Entre letra y letra se mira el disparo
 	jp nz,EMPIEZA_PARTIDA		;c309
 	jr L_C2BF		;c30c
 DESPLAZA_UNA_FILA:		; Rota un pixel a la izquierda las 8 filas del renglon
@@ -529,7 +529,7 @@ L_C310:
 	ret			;c31e
 L_C31F:
 	rl (hl)		;c31f   ; Un bit a la izquierda, y el que sale entra en el byte anterior
-	push af			;c321
+	push af			;c321   ; Guarda el acarreo en BC: la cuenta que viene lo estropea
 	pop bc			;c322
 	ld de,0fff8h		;c323   ; De una casilla a la anterior hay 8 bytes
 	add hl,de			;c326
@@ -539,13 +539,13 @@ L_C31F:
 	ret c			;c32d
 	add hl,de			;c32e
 	push bc			;c32f
-	pop af			;c330
+	pop af			;c330   ; Lo recupera para meterlo en el byte anterior
 	jr L_C31F		;c331
 REINICIA_SCROLL:		; Limpia el renglon y vuelve a poner el puntero al principio del mensaje
 	ld hl,0cd40h		;c333   ; Renglon a cero, 0xA6 bytes
 	ld de,0cd41h		;c336
 	ld bc,000a6h		;c339
-	ld (hl),000h		;c33c
+	ld (hl),000h		;c33c   ; Un 0 en el primero, y el LDIR lo arrastra al resto
 	ldir		;c33e
 	ld hl,0c3efh		;c340   ; El mensaje empieza en 0xC3EF
 	ld (0c53dh),hl		;c343
@@ -566,13 +566,13 @@ L_C34C:
 L_C361:
 	push hl			;c361   ; Posicion dentro del renglon
 	ld de,02800h		;c362
-	and a			;c365
+	and a			;c365   ; Resta el principio para quedarse con el desplazamiento
 	sbc hl,de		;c366
 	ld a,l			;c368
 	and 007h		;c369   ; Cuatro colores, uno cada dos filas de pixeles
 	sra a		;c36b
 	ld hl,0c3e0h		;c36d
-	call HL_MAS_A		;c370
+	call HL_MAS_A		;c370   ; Uno de los cuatro colores de 0xC3E0
 	ld a,(hl)			;c373
 	pop hl			;c374
 	call 0004dh		;c375   ; BIOS WRTVRM - Writes data in VRAM
@@ -586,7 +586,7 @@ L_C361:
 L_C383:
 	push af			;c383
 	call 0004dh		;c384   ; BIOS WRTVRM - Writes data in VRAM
-	dec hl			;c387
+	dec hl			;c387   ; La casilla de la izquierda
 	pop af			;c388
 	dec a			;c389
 	jp p,L_C383		;c38a

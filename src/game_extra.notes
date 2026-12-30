@@ -49,10 +49,120 @@ L 0xD885 ESCRIBE_SPRITE     Vuelca 4 bytes de atributo al sprite n
 L 0xD992 SONIDO_FRAME       Motor de efectos del PSG, llamado desde la interrupcion
 
 C 0xD003 IX apunta a la mascara de tareas: los 11 `bit n,(ix+d)` de abajo la leen
+C 0xD091 Un frame de juego con la mascara del salto
+C 0xD09E Cuatro frames agachado antes de despegar
+C 0xD0AC Guarda la columna para la segunda mitad
+C 0xD0B0 De aqui lee COPIA_FILA el origen
+C 0xD0B6 Y de aqui el destino
+C 0xD0BA Ocho filas de fondo
+C 0xD0CF Las casillas que quedan hasta el final de la fila
+C 0xD0D9 La ventana cabia entera: no hay segunda mitad
+C 0xD0E7 El resto sale del principio del fondo
+C 0xD0EA HL el fondo y DE la pantalla
+C 0xD0FB Otra vez las ocho filas
+C 0xD113 Origen de la fila siguiente
+C 0xD11D Destino de la fila siguiente
+C 0xD13D La casilla, con su fotograma en los dos bits bajos
+C 0xD142 La misma casilla sin su fotograma
+C 0xD146 Vuelve al mapa con el fotograma nuevo
+C 0xD156 HL = primera casilla visible de la fila 0
+C 0xD162 Guarda el principio de la fila
+C 0xD163 Sin interrupciones: el VDP no puede perder la cuenta
+C 0xD164 32 casillas seguidas al puerto del VDP
+C 0xD174 Se ha pulsado un cursor: el joystick ni se mira
+C 0xD194 CSRY y CSRX juntos: la casilla donde toca
+C 0xD19D Con el doble de antes, por seis: los patrones de cada digito
+C 0xD1B0 A la fila de debajo
+C 0xD1B7 E = columna, que se suma al final
+C 0xD1CE Ahi empieza el digito de la derecha
+C 0xD1DA El digito alto, cuatro bits a la derecha
+C 0xD1E2 Gastados los dos digitos, al byte siguiente
+C 0xD1EC Un digito ocupa dos columnas: el cursor retrocede dos
+C 0xD1FB Ajuste decimal: cada byte son dos cifras
+C 0xD207 El byte alto solo recibe el acarreo
+C 0xD212 Periodo corto: un tono agudo
+C 0xD21A El registro 15 no suena: es el puerto B del PSG
+C 0xD221 Efecto 2: el periodo se va partiendo por la mitad
+C 0xD22A La anterior: todavia ninguna
+C 0xD22D Destino: la lista de casillas animables
+C 0xD235 Pasado el limite, se acabo el mapa
+C 0xD246 Esta pasa a ser la anterior
+C 0xD24E Un byte de distancia a la lista
+C 0xD25E Guarda el espacio mientras se pregunta por el boton
+C 0xD265 Vale cualquiera de los dos botones
+C 0xD26B Y ya queda apuntado el estado nuevo
+C 0xD289 Uno mas, uno menos o igual
+C 0xD28F Dentro de los topes: esa es la velocidad nueva
+C 0xD29B E vale -1, 0 o +1
+C 0xD2A3 La X ha cambiado: hay que rehacer la Y
+C 0xD2AF El acarreo de la fraccion pasa solo a la columna
+C 0xD2B8 Cambia el signo: Y = 0xE0 - X
+C 0xD2D6 Quedan repeticiones mientras BC no sea cero
+C 0xD2DA Salta el byte repetido
+C 0xD2EC La fila, al byte alto: cada fila son 256 casillas
+C 0xD2F4 Tres veces entre dos: de pixeles a casillas
+C 0xD2FA Columna de camara mas columna en pantalla
+C 0xD311 HL vuelve a apuntar a la casilla pisada
+C 0xD365 El fotograma que pintara PINTA_JUGADOR
+C 0xD37A Byte 0 del atributo: la Y
+C 0xD380 Byte 1: la X
+C 0xD386 B va de 3 a 1: el plano es 3 - B
+C 0xD38D Byte 2: el patron
+C 0xD391 Byte 3: el color de este plano
+C 0xD3A7 Con A a cero: portada normal, no la del final
+C 0xD3B0 El valor va en B y el numero de registro en C
+C 0xD3C1 Faltan frames para bajar el reloj
+C 0xD3C9 El acarreo puesto es el 1 que se resta
+C 0xD3CE Sin acarreo no hay que tocar mas digitos
+C 0xD3E4 Las unidades
+C 0xD3E8 El digito siguiente va tres columnas a la izquierda
+C 0xD3FF Resta 0x28 a la posicion de 16 bits, o sea 40 de 256 partes de columna
+C 0xD407 De 0 a 2 pixeles de altura, segun el frame
+C 0xD415 Periodo 1000: un tono grave
+C 0xD432 0x14 de velocidad mientras cae
+C 0xD43F Periodo de partida del tono de la caida
+C 0xD452 Ha tocado suelo: se acabo la caida
+C 0xD45A Entre dos: cada fotograma dura dos frames
+C 0xD465 Un frame de juego con el jugador cayendo
+C 0xD47F Con el resultado a cero, los que llaman saben que ya ha tocado suelo
+C 0xD485 Sin vidas: fin de la partida
+C 0xD48C Cambia el signo: cuantas menos vidas, mayor el patron
+C 0xD4A8 El jugador se queda en la postura de derrota
+C 0xD4BB Destino: la tabla de nombres
+C 0xD4C4 No vuelve: de ahi se salta a 0xC000
+C 0xD4D6 Si las decenas pasan de 9, el acarreo queda en los cuatro bits altos
+C 0xD4E6 Las centenas con el acarreo sumado
+C 0xD4ED Periodo de partida: agudo
+C 0xD4F5 El motor de sonido hace el resto
+C 0xD500 No hay que pulsar nada: la pone la casilla
+C 0xD511 Periodo del que parte la ondulacion
+C 0xD541 La casilla izquierda, donde se va a dibujar
+C 0xD551 Un paso de vuelo entre los dos fotogramas
+C 0xD567 Desde aqui es un salto como los demas
+C 0xD573 B elige el fotograma: 0 o 4 casillas mas alla
+C 0xD57E La cuarta casilla del bloque de 2x2
+C 0xD588 El jugador se queda quieto encima mientras se ve
+C 0xD5BB El contador ha vuelto a cero: 231 frames
+C 0xD5CD Y = 0xC0 en el sprite 0
+C 0xD5E4 Periodo 255 para empezar
+C 0xD5F4 Con cuatro ya no se suma otra
+C 0xD5F6 Una vida mas
+C 0xD605 HL pasa a ser el bloque comprimido
+C 0xD612 Del buffer a la VRAM
 C 0xD621 Nivel 6 = fin del juego: se vuelve a la pantalla de titulo
 C 0xD624 HL = nivel * 0x800: cada mapa ocupa 2048 bytes
 C 0xD62E Conmuta la pagina 0 a RAM: los mapas estan debajo de la ROM del BIOS
+C 0xD631 Destino: el mapa de trabajo
+C 0xD645 Destino: el fondo de trabajo
 C 0xD64D Devuelve la ROM del BIOS a la pagina 0
+C 0xD659 Parado: la velocidad la pone el jugador
+C 0xD682 ROM del BIOS en la pagina 0
+C 0xD6B5 0xC3 es JP: el hook salta a INTERRUPCION
+C 0xD6D1 Destino: la fila 16 de la pantalla
+C 0xD6DD Y = 0xC0 en los 32
+C 0xD6E8 Tres sprites de 4 bytes
+C 0xD700 A 0x90 de X, y la Y sale de ella
+C 0xD707 Mapa, fondo, vidas y reloj del nivel
 C 0xD70A La pila se repone en cada vuelta: los manejadores de colision saltan sin limpiarla
 C 0xD345 Descarta la vuelta al manejador del BIOS y desapila a mano: interrupcion rapida
 
@@ -361,38 +471,59 @@ C 0xD703 Se empieza por el nivel 0
 C 0xD70D Una vuelta de juego
 C 0xD710 Y se rearma la mascara completa: lo que la haya cambiado solo valia para su bucle
 C 0xD718 Buffer de 16 filas de 32 casillas
+C 0xD71B Destino una casilla antes: por eso se corre a la izquierda
 C 0xD71E Dieciseis filas
+C 0xD720 Filas que quedan
 C 0xD726 La fila se corre una casilla a la izquierda
 C 0xD728 Por defecto entra una casilla vacia
 C 0xD72A El bit 0 de 0xDB6A elige si entra dibujo de verdad
+C 0xD731 El dibujo esta 0x979A mas abajo que el buffer
+C 0xD73C La casilla de esta fila que toca enseniar
 C 0xD73E La casilla que entra por la derecha
 C 0xD742 De una fila a la siguiente, 32 casillas
+C 0xD74E Una fila menos
 C 0xD751 Una columna mas metida
 C 0xD755 Y el buffer entero a las 16 primeras filas de pantalla
 C 0xD761 Se tira la pila que dejaran los manejadores de colision
 C 0xD764 Si se llega en el aire, primero se aterriza
+C 0xD768 Ya esta en el suelo
+C 0xD76E Mientras cae sigue avanzando
 C 0xD777 El jugador sigue andando hasta salirse por la derecha
+C 0xD782 Hasta que la X da la vuelta
 C 0xD784 Bonus: lo que quede de reloj se convierte en puntos
 C 0xD787 Fondo de la pantalla intermedia, 16 filas
+C 0xD78A A las 16 primeras filas de la pantalla
 C 0xD793 Y su juego de graficos
 C 0xD799 El jugador entra por la izquierda
+C 0xD79B La fila del suelo de esta pantalla
 C 0xD7A2 Musica de la pantalla intermedia
 C 0xD7AE Un sprite mas encima del jugador
+C 0xD7B4 Avanza un pixel por frame
 C 0xD7BA Anda hasta la columna 0x29
+C 0xD7BF Fotograma 0 para el salto
 C 0xD7C2 Salto largo
 C 0xD7C7 Tres pixeles por frame
+C 0xD7D1 Efecto 4: el tono baja despacio y arrastra al ruido
 C 0xD7D4 El fondo tambien pasa al buffer de scroll
+C 0xD7DA Las 16 filas de 32 casillas
 C 0xD7E3 Dieciseis columnas de scroll
 C 0xD7E6 Cada columna espera menos frames que la anterior: el scroll acelera
+C 0xD7ED B = 16 menos las columnas ya pasadas
+C 0xD7F0 Solo se corren once casillas de cada fila
 C 0xD7F3 Las columnas que entran van vacias
 C 0xD7FC Ahora si: las barras de la musica
 C 0xD7FF Segunda musica de la pantalla intermedia
+C 0xD806 Cuenta de columnas otra vez a cero
+C 0xD80B Impulso 0xF0, o sea -16: un bote mas corto
 C 0xD80E Doce columnas mas de scroll
 C 0xD815 Estas si traen dibujo
+C 0xD81D Sigue la parabola mientras corre la pantalla
+C 0xD829 La X del sprite 4, la primera barra
 C 0xD82C Y las barras van corriendose
 C 0xD82F Doce columnas
 C 0xD836 Un pixel por frame
 C 0xD83E El jugador se va por la derecha
+C 0xD84F Hasta que se sale de la pantalla
 C 0xD851 Se corta el sonido
 C 0xD854 Y se apagan las barras
 C 0xD85E Vuelve el juego de graficos de la partida
@@ -403,21 +534,29 @@ C 0xD885 Sprite numero A
 C 0xD888 Cada atributo son cuatro bytes
 C 0xD893 Y, X, patron y color
 C 0xD8A0 A la Y se le suma el salto, igual que en el jugador
+C 0xD8A7 Y del suelo mas altura del salto
 C 0xD8B5 El patron y el color vienen en B y C
 C 0xD8BB Siempre el sprite 0
 C 0xD8BF Avanza por la diagonal lo que diga 0xDB53
+C 0xD8C6 La X nueva
 C 0xD8C7 Un paso de la parabola
+C 0xD8D1 El sprite de encima viaja con el jugador
 C 0xD8D5 Hasta que el salto se acaba
 C 0xD8D9 Cuatro barras, todas con el mismo patron y color
+C 0xD8DD Todas nacen en X = 0
 C 0xD8E9 Cada una a su altura
 C 0xD90D Las cuatro barras, un frame
+C 0xD911 De 8 menos B sale el sprite: 4, 5, 6 y 7
 C 0xD91A Se sale al pulsar disparo
 C 0xD920 El atributo X de la barra
+C 0xD924 Por cuatro: lo que ocupa cada atributo
 C 0xD92D El registro 6 del PSG es el periodo del ruido: es lo que mueve las barras
+C 0xD940 La X que tenia mas lo que diga el ruido
 C 0xD947 El registro R da un color distinto cada vez
 C 0xD954 B esperas de retrazo
 C 0xD958 Reloj a 300: unidades, decenas y centenas
 C 0xD964 Se descuenta el reloj a toda velocidad
+C 0xD96B Hasta que las unidades lleguen a cero
 C 0xD96D El 0 es una direccion de la ROM: el inc (hl) de SUMA_375 no estropea nada
 C 0xD973 Se acaba cuando los tres digitos estan a cero
 C 0xD982 Dos frames por unidad
@@ -427,7 +566,9 @@ C 0xD992 Que efecto esta sonando, de 1 a 8
 C 0xD995 El 0 es no sonar nada
 C 0xD9C0 Instruccion sin efecto: A se pisa en la linea siguiente
 C 0xD9C4 Se lee el periodo del canal A tal y como quedo
+C 0xD9CD HL = periodo del canal A
 C 0xD9CF Baja 0x14 por frame, y al pasarse se calla
+C 0xD9D2 El periodo de 16 bits, 20 menos
 C 0xD9E7 Se le quita la mitad al periodo: el tono sube deprisa
 C 0xD9F4 El tono sale del desplazamiento vertical: suena mas agudo cuanto mas alto
 C 0xDA06 Instruccion repetida: E ya valia H
