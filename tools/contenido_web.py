@@ -78,7 +78,7 @@ VIEJAS = {
     'LA-CINTA.html': 'POR-DENTRO.html',
 }
 
-LOGOTIPO = 'mensaje-final.png'
+LOGOTIPO = 'logo.png'
 
 # Los pies de las imagenes de la galeria: (imagen, pie en castellano, pie en ingles)
 GALERIA = []
